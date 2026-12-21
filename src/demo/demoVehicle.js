@@ -43,26 +43,43 @@ const r3 = v => Math.round(v * 1000) / 1000;
 const r6 = v => Math.round(v * 1e6) / 1e6;
 const INTERVAL_SECONDS = { '1 minute': 60, '5 minutes': 300, '15 minutes': 900, '1 hour': 3600, '1 day': 86400 };
 
-/* A working day: drives 07:00–21:00 local time, parked and charged overnight. */
-const DAY_START = 7 * 3600, DAY_END = 21 * 3600, KMH_AVG = 18;
+/* A believable working day (local time): two shifts, 08:00–13:00 and 14:00–20:00,
+   with a lunch break between. Each 10-minute cycle is 6 min driving, 4 min stopped
+   for passengers. One battery lasts the day (95% → 18%, ~119 km); it charges
+   20:00–23:00 and sits at 95% overnight. Motor over-temp at 10:30, 15:30 and 18:30. */
+const SHIFTS = [[8 * 3600, 13 * 3600], [14 * 3600, 20 * 3600]];
+const CYCLE = 600, DRIVE = 360, KMH_AVG = 18;
+const SOC_FULL = 95, SOC_EMPTY = 18, CHARGE_START = 20 * 3600, CHARGE_S = 3 * 3600;
+const FAULT_HOURS = [10, 15, 18];
 const EPOCH_DAY = new Date(2026, 0, 1).getTime();
 function secOfDay(t) {
   const d = new Date(t);
   return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000;
 }
-const operating = sd => sd >= DAY_START && sd < DAY_END;
-const speedAt = sd => (!operating(sd) || sd % 300 < 40 ? 0 : r1(24 + 12 * Math.sin((2 * Math.PI * sd) / 120)));
-const faultAt = sd => operating(sd) && sd % 3600 >= 1800 && sd % 3600 < 1860;   // 60 s at hh:30
+const onDuty = sd => SHIFTS.some(([a, b]) => sd >= a && sd < b);
+const driving = sd => onDuty(sd) && sd % CYCLE < DRIVE;
+/* Seconds spent driving since midnight. */
+function drivenSeconds(sd) {
+  let total = 0;
+  for (const [a, b] of SHIFTS) {
+    const s = Math.min(Math.max(sd, a), b) - a;
+    total += Math.floor(s / CYCLE) * DRIVE + Math.min(s % CYCLE, DRIVE);
+  }
+  return total;
+}
+const DAY_DRIVE = drivenSeconds(24 * 3600);
+const DAY_KM = (DAY_DRIVE * KMH_AVG) / 3600;
+const speedAt = sd => (driving(sd) ? r1(KMH_AVG + 8 * Math.sin((2 * Math.PI * sd) / 120)) : 0);
+const faultAt = sd => onDuty(sd) && FAULT_HOURS.includes(Math.floor(sd / 3600)) && sd % 3600 >= 1800 && sd % 3600 < 1860;
 function socAt(sd) {
-  if (!operating(sd)) return { soc: 92, charging: false };
-  const c = (sd - DAY_START) % 18600;         // 5 h drain, then a 10-min battery swap
-  return c < 18000 ? { soc: 92 - (72 * c) / 18000, charging: false } : { soc: 20 + (72 * (c - 18000)) / 600, charging: true };
+  if (sd < CHARGE_START) return { soc: SOC_FULL - ((SOC_FULL - SOC_EMPTY) * drivenSeconds(sd)) / DAY_DRIVE, charging: false };
+  const c = sd - CHARGE_START;
+  return c < CHARGE_S ? { soc: SOC_EMPTY + ((SOC_FULL - SOC_EMPTY) * c) / CHARGE_S, charging: true } : { soc: SOC_FULL, charging: false };
 }
 function odoAt(t, sd) {
   const d = new Date(t); d.setHours(0, 0, 0, 0);
   const days = Math.max(0, Math.round((d.getTime() - EPOCH_DAY) / 86_400_000));
-  const today = Math.min(Math.max(sd - DAY_START, 0), DAY_END - DAY_START) / 3600;
-  return 12480 + (days * 14 + today) * KMH_AVG;
+  return 12480 + days * DAY_KM + (drivenSeconds(sd) * KMH_AVG) / 3600;
 }
 
 export function demoPacket(t = Date.now()) {
@@ -70,7 +87,7 @@ export function demoPacket(t = Date.now()) {
   const speed = speedAt(sd);
   const { soc, charging } = socAt(sd);
   const fault = faultAt(sd);
-  const ang = operating(sd) ? (2 * Math.PI * (sd % 900)) / 900 : 0;
+  const ang = (2 * Math.PI * (drivenSeconds(sd) % 1600)) / 1600;   // ~8 km loop, only moves while driving
   const motorTemp = fault ? 92 : r1(45 + 0.8 * speed + 10 * Math.sin(sd / 600));
   const cell = 3.2 + 0.0045 * soc;
   return {
