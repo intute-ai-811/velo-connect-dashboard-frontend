@@ -4,7 +4,40 @@ export const DEMO_ID = 'DEMO-3W-001';
 export const DEMO_ENABLED = import.meta.env.VITE_DEMO_VEHICLE !== 'false';
 export const isDemo = id => id === DEMO_ID;
 
-const CENTER = [28.6315, 77.2167];           // Connaught Place, New Delhi
+/* The demo loop is centred on the presenter's own location (browser geolocation,
+   asked once by the admin fleet page, cached in localStorage). Falls back to
+   Connaught Place, New Delhi, if location is denied, unavailable or slow. */
+const DEFAULT_CENTER = [28.6315, 77.2167];
+const CENTER_KEY = 'demoCenter';
+function savedCenter() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CENTER_KEY));
+    return Array.isArray(c) && c.length === 2 && c.every(Number.isFinite) ? c : null;
+  } catch { return null; }
+}
+let CENTER = (typeof localStorage !== 'undefined' && savedCenter()) || DEFAULT_CENTER;
+export const demoCenter = () => CENTER;
+
+let locating = null;
+/* Resolves with the centre to use; never rejects; at most one prompt per page load. */
+export function locateDemo(timeoutMs = 4000) {
+  if (locating) return locating;
+  locating = new Promise(resolve => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) { resolve(CENTER); return; }
+    const timer = setTimeout(() => resolve(CENTER), timeoutMs);
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        CENTER = [Math.round(pos.coords.latitude * 1e4) / 1e4, Math.round(pos.coords.longitude * 1e4) / 1e4];
+        try { localStorage.setItem(CENTER_KEY, JSON.stringify(CENTER)); } catch { /* storage blocked */ }
+        clearTimeout(timer);
+        resolve(CENTER);
+      },
+      () => { clearTimeout(timer); resolve(CENTER); },
+      { enableHighAccuracy: false, timeout: timeoutMs, maximumAge: 3_600_000 },
+    );
+  });
+  return locating;
+}
 const r1 = v => Math.round(v * 10) / 10;
 const r3 = v => Math.round(v * 1000) / 1000;
 const r6 = v => Math.round(v * 1e6) / 1e6;

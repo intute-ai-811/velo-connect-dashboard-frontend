@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchAllPages } from '../../api';
-import { DEMO_ENABLED, demoRow } from '../../demo/demoVehicle';
+import { DEMO_ENABLED, demoRow, locateDemo } from '../../demo/demoVehicle';
 
 export function useFleet(endpoint, onLogout, includeDemo = false) {
   const [vehicles, setVehicles] = useState([]);
@@ -11,8 +11,9 @@ export function useFleet(endpoint, onLogout, includeDemo = false) {
 
   const load = useCallback(async () => {
     try {
-      const list = await fetchAllPages(endpoint);
-      setVehicles(includeDemo && DEMO_ENABLED ? [demoRow(), ...list] : list);
+      const withDemo = includeDemo && DEMO_ENABLED;
+      const [list] = await Promise.all([fetchAllPages(endpoint), withDemo ? locateDemo() : null]);
+      setVehicles(withDemo ? [demoRow(), ...list] : list);
       setError('');
     } catch (e) {
       if (e.response?.status === 401) { logoutRef.current(); return; }
