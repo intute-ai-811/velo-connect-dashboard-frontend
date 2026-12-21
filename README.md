@@ -23,7 +23,8 @@
 ## Overview
 
 Single-page application for real-time monitoring of a 3-wheeler EV fleet.  
-Connects to the backend via REST and **Server-Sent Events (SSE)** for sub-second live data updates with no polling overhead.
+Connects to the backend via REST and **Server-Sent Events (SSE)** for sub-second live data updates with no polling overhead.  
+Authentication uses HttpOnly cookies set by the API (15-minute access token, renewed automatically; 30-day session). No token is stored in the browser's storage.
 
 Roles:
 - **Admin** — sees all vehicles across all customers, full tab access
@@ -109,6 +110,7 @@ cp .env.example .env
 
 ```bash
 npm run dev
+npm run lint
 ```
 
 App starts at `http://localhost:5173`
@@ -166,7 +168,7 @@ src/
 
 ### Live View — `LiveView.jsx`
 
-Uses **SSE** (`/api/vehicles/:id/stream`) for real-time updates + 5-second polling fallback. The stream is opened with a short-lived single-use ticket from `POST /api/vehicles/:id/stream-ticket` (never the login token in the URL); see `useVehicleStream` in `src/hooks.js`.
+Uses **SSE** (`/api/vehicles/:id/stream`, authenticated by cookie) for real-time updates, falling back to polling `/live` every 5 s only while the stream is down; see `useVehicleStream` in `src/hooks.js`.
 
 Layout:
 ```
@@ -282,6 +284,8 @@ Or set in your hosting platform's environment variable settings before triggerin
 
 ## Production Checklist
 
+- [ ] Backend deployed before this frontend (cookie login, /api/auth/token/refresh)
+- [ ] Frontend and API on the same site (e.g. 3w.intute.in / api.3w.intute.in) — SameSite=Strict cookies require it
 - [ ] `VITE_API_BASE_URL` points to the production backend (HTTPS)
 - [ ] Static host configured to redirect all paths to `index.html`
 - [ ] CORS on the backend allows the frontend origin exactly
