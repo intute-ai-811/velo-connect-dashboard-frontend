@@ -5,17 +5,17 @@ import { AlertTriangle, RefreshCw, ShieldCheck, Calendar, Clock, Activity } from
 
 
 const G = {
-  bg:      '#060b18',
+  bg:      'transparent',
   card:    'rgba(255,255,255,0.035)',
   cardHov: 'rgba(255,255,255,0.06)',
   border:  'rgba(255,255,255,0.07)',
   blur:    'blur(24px)',
-  text:    '#e2e8f0',
-  sub:     'rgba(148,163,184,0.5)',
-  dim:     'rgba(148,163,184,0.22)',
-  red:     '#f87171',
-  yellow:  '#facc15',
-  green:   '#22c55e',
+  text:    '#eef4ff',
+  sub:     'rgba(141,155,189,0.5)',
+  dim:     'rgba(141,155,189,0.22)',
+  red:     '#fb7185',
+  yellow:  '#fbbf24',
+  green:   '#4ade80',
   orange:  '#f97316',
 };
 
@@ -56,8 +56,8 @@ function DateInput({ label, value, onChange }) {
         onBlur={() => setFocused(false)}
         style={{
           padding: '9px 13px', borderRadius: 12,
-          border: `1px solid ${focused ? 'rgba(56,189,248,0.4)' : G.border}`,
-          background: focused ? 'rgba(56,189,248,0.05)' : 'rgba(255,255,255,0.03)',
+          border: `1px solid ${focused ? 'rgba(34,211,238,0.4)' : G.border}`,
+          background: focused ? 'rgba(34,211,238,0.05)' : 'rgba(255,255,255,0.03)',
           color: G.text, fontSize: 13, outline: 'none',
           fontFamily: 'inherit', colorScheme: 'dark', minWidth: 210,
           transition: 'border-color 0.18s, background 0.18s',
@@ -87,17 +87,17 @@ function EventRow({ evt, isLast, mobile }) {
         {/* header: status + fault code */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-            <div style={{ width: 22, height: 22, borderRadius: 6, background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <div style={{ width: 22, height: 22, borderRadius: 6, background: 'rgba(251,113,133,0.1)', border: '1px solid rgba(251,113,133,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <AlertTriangle style={{ width: 10, height: 10, color: G.red }} />
             </div>
-            <span style={{ fontSize: 12, fontWeight: 600, color: 'rgba(252,165,165,0.85)', lineHeight: 1.4, wordBreak: 'break-all' }}>{evt.fault_code}</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'rgba(253,164,175,0.85)', lineHeight: 1.4, wordBreak: 'break-all' }}>{evt.fault_code}</span>
           </div>
           {evt.is_active ? (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 9, fontWeight: 800, color: G.red, background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.25)', borderRadius: 20, padding: '3px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 9, fontWeight: 800, color: G.red, background: 'rgba(251,113,133,0.1)', border: '1px solid rgba(251,113,133,0.25)', borderRadius: 20, padding: '3px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}>
               <span style={{ width: 4, height: 4, borderRadius: '50%', background: G.red, display: 'inline-block', animation: 'faultPing 1.4s ease-out infinite' }} />ACTIVE
             </span>
           ) : (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 9, fontWeight: 800, color: G.green, background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)', borderRadius: 20, padding: '3px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 9, fontWeight: 800, color: G.green, background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.2)', borderRadius: 20, padding: '3px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}>
               <span style={{ width: 4, height: 4, borderRadius: '50%', background: G.green, display: 'inline-block' }} />RESOLVED
             </span>
           )}
@@ -110,7 +110,7 @@ function EventRow({ evt, isLast, mobile }) {
           </div>
           <div>
             <span style={{ fontSize: 8, fontWeight: 700, color: G.dim, letterSpacing: '0.1em', textTransform: 'uppercase', display: 'block', marginBottom: 3 }}>Deactivated</span>
-            {deact ? <><div style={{ fontSize: 11, fontWeight: 600, color: G.sub }}>{deact.date}</div><div style={{ fontSize: 10, color: G.dim }}>{deact.time}</div></> : <span style={{ fontSize: 11, color: 'rgba(248,113,113,0.45)', fontStyle: 'italic' }}>Still active</span>}
+            {deact ? <><div style={{ fontSize: 11, fontWeight: 600, color: G.sub }}>{deact.date}</div><div style={{ fontSize: 10, color: G.dim }}>{deact.time}</div></> : <span style={{ fontSize: 11, color: 'rgba(251,113,133,0.45)', fontStyle: 'italic' }}>Still active</span>}
           </div>
         </div>
         {/* metrics */}
@@ -139,12 +139,12 @@ function EventRow({ evt, isLast, mobile }) {
       {/* Status */}
       <div style={{ padding: '13px 14px' }}>
         {evt.is_active ? (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 9, fontWeight: 800, color: G.red, background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.25)', borderRadius: 20, padding: '3px 8px', letterSpacing: '0.1em', whiteSpace: 'nowrap' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 9, fontWeight: 800, color: G.red, background: 'rgba(251,113,133,0.1)', border: '1px solid rgba(251,113,133,0.25)', borderRadius: 20, padding: '3px 8px', letterSpacing: '0.1em', whiteSpace: 'nowrap' }}>
             <span style={{ width: 5, height: 5, borderRadius: '50%', background: G.red, display: 'inline-block', animation: 'faultPing 1.4s ease-out infinite' }} />
             ACTIVE
           </span>
         ) : (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 9, fontWeight: 800, color: G.green, background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)', borderRadius: 20, padding: '3px 8px', letterSpacing: '0.1em', whiteSpace: 'nowrap' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 9, fontWeight: 800, color: G.green, background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.2)', borderRadius: 20, padding: '3px 8px', letterSpacing: '0.1em', whiteSpace: 'nowrap' }}>
             <span style={{ width: 5, height: 5, borderRadius: '50%', background: G.green, display: 'inline-block' }} />
             RESOLVED
           </span>
@@ -153,10 +153,10 @@ function EventRow({ evt, isLast, mobile }) {
 
       {/* Fault code */}
       <div style={{ padding: '13px 10px', display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
-        <div style={{ width: 24, height: 24, borderRadius: 7, background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <div style={{ width: 24, height: 24, borderRadius: 7, background: 'rgba(251,113,133,0.1)', border: '1px solid rgba(251,113,133,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <AlertTriangle style={{ width: 11, height: 11, color: G.red }} />
         </div>
-        <span style={{ fontSize: 12, fontWeight: 600, color: 'rgba(252,165,165,0.85)', wordBreak: 'break-word', lineHeight: 1.4 }}>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'rgba(253,164,175,0.85)', wordBreak: 'break-word', lineHeight: 1.4 }}>
           {evt.fault_code}
         </span>
       </div>
@@ -167,7 +167,7 @@ function EventRow({ evt, isLast, mobile }) {
       {/* Deactivated at */}
       {deact
         ? <Timestamp dt={deact} />
-        : <div style={{ padding: '13px 10px' }}><span style={{ fontSize: 11, fontWeight: 600, color: 'rgba(248,113,113,0.45)', fontStyle: 'italic' }}>Still active</span></div>
+        : <div style={{ padding: '13px 10px' }}><span style={{ fontSize: 11, fontWeight: 600, color: 'rgba(251,113,133,0.45)', fontStyle: 'italic' }}>Still active</span></div>
       }
 
       {/* Duration */}
@@ -293,7 +293,7 @@ export default function FaultHistory({ vehicleId }) {
   const HEADER_COLS = '110px 1fr 158px 158px 76px 96px 80px 96px 80px';
 
   return (
-    <div style={{ fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ fontFamily: 'inherit', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <style>{`
         @keyframes faultPing { 0%{transform:scale(1);opacity:1} 70%{transform:scale(2.4);opacity:0} 100%{opacity:0} }
         @keyframes spin { to { transform:rotate(360deg) } }
@@ -301,10 +301,10 @@ export default function FaultHistory({ vehicleId }) {
 
       {/* ── FILTER BAR ── */}
       <div style={{ background: G.card, border: `1px solid ${G.border}`, borderRadius: 20, backdropFilter: G.blur, WebkitBackdropFilter: G.blur, padding: '16px 20px', display: 'flex', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, background: 'linear-gradient(90deg,transparent 5%,rgba(248,113,113,0.4) 50%,transparent 95%)' }} />
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, background: 'linear-gradient(90deg,transparent 5%,rgba(251,113,133,0.4) 50%,transparent 95%)' }} />
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginRight: 4 }}>
-          <div style={{ width: 28, height: 28, borderRadius: 9, background: 'rgba(248,113,113,0.12)', border: '1px solid rgba(248,113,113,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 28, height: 28, borderRadius: 9, background: 'rgba(251,113,133,0.12)', border: '1px solid rgba(251,113,133,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Activity style={{ width: 13, height: 13, color: G.red }} />
           </div>
           <span style={{ fontSize: 10, fontWeight: 700, color: G.red, textTransform: 'uppercase', letterSpacing: '0.14em' }}>Fault Events</span>
@@ -317,7 +317,7 @@ export default function FaultHistory({ vehicleId }) {
 
         <button
           onClick={applyFilter} disabled={loading}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 20px', borderRadius: 12, border: 'none', cursor: loading ? 'not-allowed' : 'pointer', background: 'linear-gradient(135deg,#1e3a8a,#2563eb,#0ea5e9)', color: 'white', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', opacity: loading ? 0.6 : 1, boxShadow: loading ? 'none' : '0 4px 14px rgba(37,99,235,0.35)', letterSpacing: '0.04em' }}
+          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 20px', borderRadius: 12, border: 'none', cursor: loading ? 'not-allowed' : 'pointer', background: 'linear-gradient(135deg,#0891b2,#22d3ee)', color: 'white', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', opacity: loading ? 0.6 : 1, boxShadow: loading ? 'none' : '0 4px 14px rgba(34,211,238,0.35)', letterSpacing: '0.04em' }}
         >
           <RefreshCw style={{ width: 13, height: 13, animation: spinning ? 'spin 0.6s linear infinite' : 'none' }} />
           Apply
@@ -326,13 +326,13 @@ export default function FaultHistory({ vehicleId }) {
         {!loading && total > 0 && (
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
             {activeCount > 0 && (
-              <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 700, color: G.red, background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: 20, padding: '4px 11px' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 700, color: G.red, background: 'rgba(251,113,133,0.08)', border: '1px solid rgba(251,113,133,0.2)', borderRadius: 20, padding: '4px 11px' }}>
                 <span style={{ width: 5, height: 5, borderRadius: '50%', background: G.red, animation: 'faultPing 1.4s ease-out infinite', display: 'inline-block' }} />
                 {activeCount} active
               </span>
             )}
             {resolvedCount > 0 && (
-              <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 700, color: G.green, background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.18)', borderRadius: 20, padding: '4px 11px' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 700, color: G.green, background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.18)', borderRadius: 20, padding: '4px 11px' }}>
                 {resolvedCount} resolved
               </span>
             )}
@@ -345,15 +345,15 @@ export default function FaultHistory({ vehicleId }) {
 
         {loading && (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: '64px 0' }}>
-            <div style={{ width: 32, height: 32, borderRadius: '50%', border: '2px solid rgba(56,189,248,0.15)', borderTopColor: '#38bdf8', animation: 'spin 0.7s linear infinite' }} />
+            <div style={{ width: 32, height: 32, borderRadius: '50%', border: '2px solid rgba(34,211,238,0.15)', borderTopColor: '#22d3ee', animation: 'spin 0.7s linear infinite' }} />
             <span style={{ fontSize: 13, color: G.sub }}>Loading fault events…</span>
           </div>
         )}
 
         {!loading && events.length === 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: '64px 0' }}>
-            <div style={{ width: 52, height: 52, borderRadius: 18, background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <ShieldCheck style={{ width: 24, height: 24, color: 'rgba(34,197,94,0.6)' }} />
+            <div style={{ width: 52, height: 52, borderRadius: 18, background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <ShieldCheck style={{ width: 24, height: 24, color: 'rgba(74,222,128,0.6)' }} />
             </div>
             <div style={{ textAlign: 'center' }}>
               <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: G.text, marginBottom: 5 }}>No fault events</p>

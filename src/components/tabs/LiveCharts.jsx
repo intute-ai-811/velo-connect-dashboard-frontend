@@ -5,13 +5,13 @@ import { Gauge, Battery, Zap, Activity, Thermometer } from 'lucide-react';
 
 /* ── THEME ── */
 const G = {
-  bg:     '#060b18',
+  bg:     'transparent',
   card:   'rgba(255,255,255,0.035)',
   border: 'rgba(255,255,255,0.07)',
   blur:   'blur(24px)',
-  text:   '#e2e8f0',
-  sub:    'rgba(148,163,184,0.5)',
-  dim:    'rgba(148,163,184,0.22)',
+  text:   '#eef4ff',
+  sub:    'rgba(141,155,189,0.5)',
+  dim:    'rgba(141,155,189,0.22)',
 };
 
 const MAX_POINTS = 150;
@@ -20,10 +20,10 @@ const WINDOW_MS  = 5 * 60 * 1000;
 /* ── Static chart config (never changes — defined outside component) ── */
 const CHARTS = [
   { key: 'speed',           label: 'Vehicle Speed',    unit: 'km/h', color: '#f97316', Icon: Gauge,       domain: [0, 120],  large: true  },
-  { key: 'soc',             label: 'State of Charge',  unit: '%',    color: '#22c55e', Icon: Battery,     domain: [0, 100],  large: true  },
-  { key: 'battery_current', label: 'Battery Current',  unit: 'A',    color: '#38bdf8', Icon: Zap,         domain: 'auto',    large: false },
+  { key: 'soc',             label: 'State of Charge',  unit: '%',    color: '#4ade80', Icon: Battery,     domain: [0, 100],  large: true  },
+  { key: 'battery_current', label: 'Battery Current',  unit: 'A',    color: '#22d3ee', Icon: Zap,         domain: 'auto',    large: false },
   { key: 'motor_rpm',       label: 'Motor RPM',        unit: 'rpm',  color: '#a78bfa', Icon: Activity,    domain: [0, 8000], large: false },
-  { key: 'motor_temp',      label: 'Motor Temp',       unit: '°C',   color: '#f87171', Icon: Thermometer, domain: [0, 120],  large: false },
+  { key: 'motor_temp',      label: 'Motor Temp',       unit: '°C',   color: '#fb7185', Icon: Thermometer, domain: [0, 120],  large: false },
 ];
 const LARGE_CHARTS = CHARTS.filter(c =>  c.large);
 const SMALL_CHARTS = CHARTS.filter(c => !c.large);
@@ -51,7 +51,7 @@ function toPoint(d) {
 const ChartTooltip = memo(function ChartTooltip({ active, payload, label, unit, color }) {
   if (!active || !payload?.length || payload[0].value == null) return null;
   return (
-    <div style={{ background: 'rgba(6,11,24,0.94)', border: `1px solid ${color}38`, borderRadius: 10, padding: '8px 13px', backdropFilter: G.blur, WebkitBackdropFilter: G.blur, boxShadow: `0 4px 24px rgba(0,0,0,0.5),0 0 0 1px ${color}20` }}>
+    <div style={{ background: 'rgba(10,16,30,0.94)', border: `1px solid ${color}38`, borderRadius: 10, padding: '8px 13px', backdropFilter: G.blur, WebkitBackdropFilter: G.blur, boxShadow: `0 4px 24px rgba(0,0,0,0.5),0 0 0 1px ${color}20` }}>
       <p style={{ margin: 0, fontSize: 9, color: G.dim, marginBottom: 5, letterSpacing: '0.06em' }}>{fmtTime(label)}</p>
       <p style={{ margin: 0, fontSize: 17, fontWeight: 700, color, lineHeight: 1 }}>
         {Number(payload[0].value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
@@ -74,7 +74,7 @@ const ChartCard = memo(function ChartCard({ cfg, data }) {
   const delta  = latest != null && refVal != null ? latest - refVal : null;
   const trend  = delta == null ? null : Math.abs(delta) < 0.3 ? 'flat' : delta > 0 ? 'up' : 'down';
 
-  const tColor = trend === 'up' ? '#4ade80' : trend === 'down' ? '#f87171' : G.sub;
+  const tColor = trend === 'up' ? '#4ade80' : trend === 'down' ? '#fb7185' : G.sub;
   const arrow  = trend === 'up' ? '↑'       : trend === 'down' ? '↓'       : '→';
   const chartH = cfg.large ? 168 : 130;
   const valSz  = cfg.large ? 38  : 28;
@@ -156,8 +156,8 @@ const ChartCard = memo(function ChartCard({ cfg, data }) {
                 <stop offset="100%" stopColor={cfg.color} stopOpacity={0}    />
               </linearGradient>
             </defs>
-            <XAxis dataKey="ts" tickFormatter={fmtTime} tick={{ fontSize: 8, fill: G.dim, fontFamily: 'system-ui,sans-serif' }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={60} />
-            <YAxis domain={cfg.domain} tick={{ fontSize: 8, fill: G.dim, fontFamily: 'system-ui,sans-serif' }} tickLine={false} axisLine={false} width={34} tickCount={4} />
+            <XAxis dataKey="ts" tickFormatter={fmtTime} tick={{ fontSize: 8, fill: G.dim, fontFamily: 'inherit' }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={60} />
+            <YAxis domain={cfg.domain} tick={{ fontSize: 8, fill: G.dim, fontFamily: 'inherit' }} tickLine={false} axisLine={false} width={34} tickCount={4} />
             <Tooltip content={tooltipContent} cursor={cursor} />
             <Area type="monotone" dataKey={cfg.key} stroke={cfg.color} strokeWidth={2} fill={`url(#g-${cfg.key})`} dot={false} activeDot={activeDot} isAnimationActive={false} />
           </AreaChart>
@@ -174,8 +174,8 @@ const Blobs = memo(function Blobs() {
   return (
     <>
       {[
-        { w: 380, h: 380, c: 'rgba(37,99,235,0.1)',   t: -100, l: -100 },
-        { w: 280, h: 280, c: 'rgba(14,165,233,0.07)', t:  320, r:  -80 },
+        { w: 380, h: 380, c: 'rgba(34,211,238,0.1)',   t: -100, l: -100 },
+        { w: 280, h: 280, c: 'rgba(34,211,238,0.07)', t:  320, r:  -80 },
         { w: 220, h: 220, c: 'rgba(112,26,217,0.07)', b:   20, l:   40 },
       ].map(({ w,h,c,t,l,r,b: bot }, i) => (
         <div key={i} style={{ position: 'absolute', borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none', zIndex: 0, width: w, height: h, background: c, top: t, left: l, right: r, bottom: bot }} />
@@ -232,7 +232,7 @@ export default function LiveCharts({ vehicleId }) {
   }, [lastDataAt]);
 
   return (
-    <div style={{ fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif', background: G.bg, minHeight: '100%', padding: 16, boxSizing: 'border-box', position: 'relative', overflow: 'hidden' }}>
+    <div style={{ fontFamily: 'inherit', background: G.bg, minHeight: '100%', padding: 16, boxSizing: 'border-box', position: 'relative', overflow: 'hidden' }}>
       <style>{`@keyframes ping{0%{transform:scale(1);opacity:1}70%{transform:scale(2.8);opacity:0}100%{opacity:0}}`}</style>
 
       <Blobs />
@@ -240,16 +240,16 @@ export default function LiveCharts({ vehicleId }) {
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
 
         {/* ── STATUS BAR ── */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 15px', background: live ? 'rgba(34,197,94,0.055)' : 'rgba(255,255,255,0.025)', border: `1px solid ${live ? 'rgba(34,197,94,0.16)' : G.border}`, borderRadius: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 15px', background: live ? 'rgba(74,222,128,0.055)' : 'rgba(255,255,255,0.025)', border: `1px solid ${live ? 'rgba(74,222,128,0.16)' : G.border}`, borderRadius: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
             <div style={{ position: 'relative', width: 7, height: 7 }}>
-              <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: live ? '#22c55e' : '#374151' }} />
-              {live && <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#22c55e', animation: 'ping 1.8s ease-out infinite' }} />}
+              <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: live ? '#4ade80' : '#374151' }} />
+              {live && <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#4ade80', animation: 'ping 1.8s ease-out infinite' }} />}
             </div>
             <span style={{ fontSize: 12, fontWeight: 600, color: live ? '#4ade80' : G.sub }}>{statusText}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {live && <span style={{ fontSize: 9, fontWeight: 800, color: '#4ade80', background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.2)', borderRadius: 20, padding: '3px 9px', letterSpacing: '0.14em' }}>LIVE</span>}
+            {live && <span style={{ fontSize: 9, fontWeight: 800, color: '#4ade80', background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.2)', borderRadius: 20, padding: '3px 9px', letterSpacing: '0.14em' }}>LIVE</span>}
             {lastDataStr && <span style={{ fontSize: 10, color: G.dim }}>{lastDataStr}</span>}
             <span style={{ fontSize: 10, color: G.dim, borderLeft: `1px solid ${G.border}`, paddingLeft: 10 }}>{chartData.length} pts</span>
           </div>

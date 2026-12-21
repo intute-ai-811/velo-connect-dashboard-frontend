@@ -4,24 +4,24 @@ import { MapPin, Zap, Gauge, AlertTriangle, Activity, Battery, Cpu } from 'lucid
 
 /* ── THEME ── */
 const G = {
-  bg:         '#060b18',
+  bg:         'transparent',
   card:       'rgba(255,255,255,0.035)',
   cardHov:    'rgba(255,255,255,0.065)',
   border:     'rgba(255,255,255,0.07)',
   borderHov:  'rgba(255,255,255,0.13)',
   blur:       'blur(24px)',
-  text:       '#e2e8f0',
-  sub:        'rgba(148,163,184,0.5)',
-  dim:        'rgba(148,163,184,0.22)',
-  green:      '#22c55e',
+  text:       '#eef4ff',
+  sub:        'rgba(141,155,189,0.5)',
+  dim:        'rgba(141,155,189,0.22)',
+  green:      '#4ade80',
   orange:     '#f97316',
-  blue:       '#38bdf8',
-  red:        '#f87171',
-  yellow:     '#facc15',
+  blue:       '#22d3ee',
+  red:        '#fb7185',
+  yellow:     '#fbbf24',
 };
 
-const socColor  = s => s == null ? G.green : s > 60 ? '#22c55e' : s > 25 ? '#facc15' : '#f87171';
-const tempColor = t => t == null ? G.text  : t > 80 ? '#f87171' : t > 60 ? '#f97316' : G.text;
+const socColor  = s => s == null ? G.green : s > 60 ? '#4ade80' : s > 25 ? '#fbbf24' : '#fb7185';
+const tempColor = t => t == null ? G.text  : t > 80 ? '#fb7185' : t > 60 ? '#f97316' : G.text;
 
 function formatFaults(f) {
   if (!f) return '';
@@ -137,11 +137,11 @@ const VoltDisplay = memo(function VoltDisplay({ max, min }) {
             {delta != null ? delta.toFixed(3) : '—'}
           </span>
           {delta != null && <span style={{ fontSize: 9, color: G.dim }}>V</span>}
-          {warn && <span style={{ fontSize: 8, fontWeight: 800, color: G.yellow, background: 'rgba(250,204,21,0.1)', border: '1px solid rgba(250,204,21,0.25)', borderRadius: 8, padding: '2px 6px', letterSpacing: '0.08em' }}>HIGH</span>}
+          {warn && <span style={{ fontSize: 8, fontWeight: 800, color: G.yellow, background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.25)', borderRadius: 8, padding: '2px 6px', letterSpacing: '0.08em' }}>HIGH</span>}
         </div>
         <div style={{ width: 1, flex: 1, background: `linear-gradient(to bottom, transparent, ${G.border}, transparent)` }} />
       </div>
-      <VCol label="Min Cell" val={min} pct={minPct} barColor="rgba(56,189,248,0.8)" />
+      <VCol label="Min Cell" val={min} pct={minPct} barColor="rgba(34,211,238,0.8)" />
     </div>
   );
 });
@@ -264,8 +264,8 @@ function Card({ children, style, accent }) {
    AMBIENT BLOBS  (static — never re-renders)
 ═══════════════════════════════════════════════ */
 const BLOBS = [
-  { w: 400, h: 400, c: 'rgba(37,99,235,0.11)',  t: -120, l: -120 },
-  { w: 300, h: 300, c: 'rgba(14,165,233,0.07)', t:  280, r:  -90 },
+  { w: 400, h: 400, c: 'rgba(34,211,238,0.11)',  t: -120, l: -120 },
+  { w: 300, h: 300, c: 'rgba(34,211,238,0.07)', t:  280, r:  -90 },
   { w: 240, h: 240, c: 'rgba(112,26,217,0.07)', b:   30, l:   20 },
 ];
 const Blobs = memo(function Blobs() {
@@ -318,7 +318,7 @@ export default function LiveView({ vehicleId }) {
   }, [lastDataAt]);
 
   return (
-    <div style={{ fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif', background: G.bg, minHeight: '100%', padding: sm ? 10 : 16, boxSizing: 'border-box', position: 'relative', overflow: 'hidden' }}>
+    <div style={{ fontFamily: 'inherit', background: G.bg, minHeight: '100%', padding: sm ? 10 : 16, boxSizing: 'border-box', position: 'relative', overflow: 'hidden' }}>
       <style>{`@keyframes ping{0%{transform:scale(1);opacity:1}70%{transform:scale(2.8);opacity:0}100%{opacity:0}}`}</style>
 
       <Blobs />
@@ -326,7 +326,7 @@ export default function LiveView({ vehicleId }) {
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
 
         {/* ── STATUS BAR ── */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 15px', background: live ? 'rgba(34,197,94,0.055)' : 'rgba(255,255,255,0.025)', border: `1px solid ${live ? 'rgba(34,197,94,0.16)' : G.border}`, borderRadius: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 15px', background: live ? 'rgba(74,222,128,0.055)' : 'rgba(255,255,255,0.025)', border: `1px solid ${live ? 'rgba(74,222,128,0.16)' : G.border}`, borderRadius: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
             <div style={{ position: 'relative', width: 7, height: 7 }}>
               <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: live ? G.green : '#374151' }} />
@@ -335,18 +335,18 @@ export default function LiveView({ vehicleId }) {
             <span style={{ fontSize: 12, fontWeight: 600, color: live ? '#4ade80' : G.sub }}>{statusText}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {live && <span style={{ fontSize: 9, fontWeight: 800, color: '#4ade80', background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.2)', borderRadius: 20, padding: '3px 9px', letterSpacing: '0.14em' }}>LIVE</span>}
+            {live && <span style={{ fontSize: 9, fontWeight: 800, color: '#4ade80', background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.2)', borderRadius: 20, padding: '3px 9px', letterSpacing: '0.14em' }}>LIVE</span>}
             {lastDataStr && <span style={{ fontSize: 10, color: G.dim }}>{lastDataStr}</span>}
           </div>
         </div>
 
         {/* ── FAULT BANNER ── */}
         {g?.faults && (
-          <div style={{ display: 'flex', gap: 11, padding: '11px 15px', background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.18)', borderRadius: 12 }}>
-            <AlertTriangle style={{ width: 14, height: 14, color: '#fca5a5', flexShrink: 0, marginTop: 1 }} />
+          <div style={{ display: 'flex', gap: 11, padding: '11px 15px', background: 'rgba(251,113,133,0.06)', border: '1px solid rgba(251,113,133,0.18)', borderRadius: 12 }}>
+            <AlertTriangle style={{ width: 14, height: 14, color: '#fda4af', flexShrink: 0, marginTop: 1 }} />
             <div>
-              <p style={{ margin: 0, fontSize: 9, fontWeight: 800, color: '#fca5a5', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 2 }}>Active Fault</p>
-              <p style={{ margin: 0, fontSize: 13, color: 'rgba(252,165,165,0.7)' }}>{formatFaults(g.faults)}</p>
+              <p style={{ margin: 0, fontSize: 9, fontWeight: 800, color: '#fda4af', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 2 }}>Active Fault</p>
+              <p style={{ margin: 0, fontSize: 13, color: 'rgba(253,164,175,0.7)' }}>{formatFaults(g.faults)}</p>
             </div>
           </div>
         )}
@@ -356,9 +356,9 @@ export default function LiveView({ vehicleId }) {
 
           {/* SoC card */}
           <Card accent={G.green} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '16px 14px 18px' }}>
-            <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 0%,rgba(34,197,94,0.1) 0%,transparent 60%)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 0%,rgba(74,222,128,0.1) 0%,transparent 60%)', pointerEvents: 'none' }} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <Battery style={{ width: 11, height: 11, color: 'rgba(34,197,94,0.6)' }} />
+              <Battery style={{ width: 11, height: 11, color: 'rgba(74,222,128,0.6)' }} />
               <span style={{ fontSize: 9, fontWeight: 700, color: G.dim, letterSpacing: '0.14em', textTransform: 'uppercase' }}>State of Charge</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'center' }}>
@@ -392,9 +392,9 @@ export default function LiveView({ vehicleId }) {
 
               {/* RPM */}
               <Card accent={G.blue} style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 110%,rgba(56,189,248,0.1) 0%,transparent 55%)', pointerEvents: 'none' }} />
+                <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 110%,rgba(34,211,238,0.1) 0%,transparent 55%)', pointerEvents: 'none' }} />
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 8 }}>
-                  <Activity style={{ width: 11, height: 11, color: 'rgba(56,189,248,0.55)' }} />
+                  <Activity style={{ width: 11, height: 11, color: 'rgba(34,211,238,0.55)' }} />
                   <span style={{ fontSize: 9, fontWeight: 700, color: G.dim, letterSpacing: '0.14em', textTransform: 'uppercase' }}>Motor RPM</span>
                 </div>
                 <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
