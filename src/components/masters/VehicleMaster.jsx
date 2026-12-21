@@ -46,7 +46,7 @@ export default function VehicleMaster({ user, onLogout }) {
     setSaving(true); setError('');
     try {
       const payload = { ...form, customer_id:form.customer_id||null };
-      modal==='create' ? await api.post('/api/admin/vehicles',payload) : await api.put(`/api/admin/vehicles/${modal.vehicle_no}`,payload);
+      modal==='create' ? await api.post('/api/admin/vehicles',payload) : await api.put(`/api/admin/vehicles/${encodeURIComponent(modal.vehicle_no)}`,payload);
       setModal(null); load();
     } catch(e) { setError(e.response?.data?.error||'Save failed'); }
     finally { setSaving(false); }
@@ -54,7 +54,7 @@ export default function VehicleMaster({ user, onLogout }) {
 
   async function handleDelete(vehicleNo) {
     if (!confirm('Delete this vehicle? All telemetry data will be removed.')) return;
-    try { await api.delete(`/api/admin/vehicles/${vehicleNo}`); load(); }
+    try { await api.delete(`/api/admin/vehicles/${encodeURIComponent(vehicleNo)}`); load(); }
     catch(e) { alert(e.response?.data?.error||'Delete failed'); }
   }
 

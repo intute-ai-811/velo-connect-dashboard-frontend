@@ -44,7 +44,7 @@ export function useVehicleStream(vehicleId, onData, enabled = true) {
     let retryMs = 2_000;
     const emit = d => { if (!dead && d) onDataRef.current(d); };
 
-    const snap = () => api.get(`/api/vehicles/${vehicleId}/live`).then(r => emit(r.data)).catch(() => {});
+    const snap = () => api.get(`/api/vehicles/${encodeURIComponent(vehicleId)}/live`).then(r => emit(r.data)).catch(() => {});
     snap();
     const poll = setInterval(snap, 5_000);
 
@@ -54,14 +54,14 @@ export function useVehicleStream(vehicleId, onData, enabled = true) {
     const connect = async () => {
       let ticket;
       try {
-        ticket = (await api.post(`/api/vehicles/${vehicleId}/stream-ticket`)).data?.ticket;
+        ticket = (await api.post(`/api/vehicles/${encodeURIComponent(vehicleId)}/stream-ticket`)).data?.ticket;
       } catch (e) {
         if (e.response?.status === 401 || e.response?.status === 403) return; // polling surfaces the problem
       }
       if (dead) return;
       if (!ticket) { scheduleRetry(); return; }
 
-      es = new EventSource(apiUrl(`/api/vehicles/${vehicleId}/stream?ticket=${encodeURIComponent(ticket)}`));
+      es = new EventSource(apiUrl(`/api/vehicles/${encodeURIComponent(vehicleId)}/stream?ticket=${encodeURIComponent(ticket)}`));
       es.onopen    = () => { retryMs = 2_000; setConnected(true); };
       es.onmessage = e => { try { emit(JSON.parse(e.data)); } catch {} };
       es.onerror   = () => { setConnected(false); es?.close(); es = null; scheduleRetry(); };

@@ -132,7 +132,7 @@ export default function MapView({ vehicleId }) {
       const params = { limit: 1000 };
       if (from) params.from = from;
       if (to)   params.to   = to;
-      const res = await api.get(`/api/vehicles/${vehicleId}/location`, { params });
+      const res = await api.get(`/api/vehicles/${encodeURIComponent(vehicleId)}/location`, { params });
       setPoints(res.data);
       if (res.data.length > 0) {
         const last = res.data[res.data.length - 1];

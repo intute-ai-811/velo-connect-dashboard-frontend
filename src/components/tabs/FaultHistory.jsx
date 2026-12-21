@@ -269,7 +269,7 @@ export default function FaultHistory({ vehicleId }) {
       const params = { limit: LIMIT, offset: newOffset };
       if (from) params.from = from;
       if (to)   params.to   = to;
-      const res = await api.get(`/api/vehicles/${vehicleId}/fault-events`, { params });
+      const res = await api.get(`/api/vehicles/${encodeURIComponent(vehicleId)}/fault-events`, { params });
       setEvents(res.data.events ?? []);
       setTotal(res.data.total  ?? 0);
       setOffset(newOffset);
