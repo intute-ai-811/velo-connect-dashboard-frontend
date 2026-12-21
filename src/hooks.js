@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { DEMO_ENABLED, isDemo, demoPacket } from './demo/demoVehicle';
 import api, { apiUrl, refreshAccessToken, signalLogout } from './api';
 
@@ -35,8 +35,55 @@ export function useLiveStatus(connected, lastDataAt) {
    the access cookie is refreshed before reconnecting (EventSource can't see
    the HTTP status, and an expired cookie is the usual cause); if the refresh
    is rejected the session is over. Reconnects back off 1 s → 30 s.
-   Returns whether the stream is currently connected. */
+   Returns whether the stream is currently connected.
+   Inside a VehicleStreamContext provider for the same vehicle it opens no
+   stream of its own: it subscribes to the provider's (while enabled) and
+   returns the provider's connected flag. */
 export function useVehicleStream(vehicleId, onData, enabled = true) {
+  const hub = useContext(VehicleStreamContext);
+  const shared = !!hub && hub.vehicleId === vehicleId;
+  const own = useOwnStream(vehicleId, onData, enabled && !shared);
+  const onDataRef = useRef(onData);
+  onDataRef.current = onData;
+  const subscribe = shared ? hub.subscribe : null;
+  useEffect(() => {
+    if (!subscribe || !enabled) return;
+    return subscribe(p => onDataRef.current(p));
+  }, [subscribe, enabled]);
+  if (shared) return enabled && hub.connected;
+  return own;
+}
+
+/* Shared stream for one vehicle page: a VehicleStreamContext provider value
+   { vehicleId, connected, subscribe(fn) → unsubscribe }. The page component
+   owns the one real stream; useVehicleStream() below it subscribes instead of
+   opening another (the backend caps concurrent streams per user). A new
+   subscriber gets the latest packet at once so a tab opened later isn't blank. */
+export const VehicleStreamContext = createContext(null);
+
+export function useVehicleStreamHub(vehicleId, onData) {
+  const subs = useRef(new Set());
+  const latest = useRef(null); // { id, packet }
+  const idRef = useRef(vehicleId);
+  idRef.current = vehicleId;
+  const onDataRef = useRef(onData);
+  onDataRef.current = onData;
+  const fanOut = useCallback(p => {
+    latest.current = { id: idRef.current, packet: p };
+    onDataRef.current?.(p);
+    subs.current.forEach(fn => fn(p));
+  }, []);
+  const connected = useOwnStream(vehicleId, fanOut, true);
+  const subscribe = useCallback(fn => {
+    subs.current.add(fn);
+    if (latest.current?.id === vehicleId) fn(latest.current.packet);
+    return () => { subs.current.delete(fn); };
+  }, [vehicleId]);
+  return useMemo(() => ({ vehicleId, connected, subscribe }), [vehicleId, connected, subscribe]);
+}
+
+/* The real stream (or the demo adapter). */
+function useOwnStream(vehicleId, onData, enabled) {
   const [connected, setConnected] = useState(false);
   const onDataRef = useRef(onData);
   onDataRef.current = onData;

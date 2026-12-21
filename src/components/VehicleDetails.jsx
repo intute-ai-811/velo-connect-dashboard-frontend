@@ -4,7 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { LayoutGrid, Radio, BarChart2, MapPin, AlertTriangle } from 'lucide-react';
 import { fetchAllPages } from '../api';
 import { isDemo, demoRow, DEMO_ENABLED } from '../demo/demoVehicle';
-import { useW, useVehicleStream, useLiveStatus } from '../hooks';
+import { useW, useVehicleStreamHub, useLiveStatus, VehicleStreamContext } from '../hooks';
 import AppShell from '../ui/AppShell';
 import Tabs from '../ui/Tabs';
 import VehicleHero from './vehicle/VehicleHero';
@@ -61,7 +61,8 @@ export default function VehicleDetails({ user, onLogout }) {
     return () => { dead = true; };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* One stream for the hero and Overview; the detail tabs keep their own. */
+  /* The page's one live stream: it feeds the hero and Overview, and the tabs
+     subscribe to it through VehicleStreamContext instead of opening their own. */
   const [packet, setPacket] = useState(null);
   const [samples, setSamples] = useState([]);
   useEffect(() => { setPacket(null); setSamples([]); }, [id]);
@@ -70,7 +71,8 @@ export default function VehicleDetails({ user, onLogout }) {
     const s = sampleFrom(p);
     if (s) setSamples(b => pushSample(b, s));
   }, []);
-  const connected = useVehicleStream(id, onData);
+  const stream = useVehicleStreamHub(id, onData);
+  const connected = stream.connected;
   const lastDataAt = useMemo(() => (packet?.recorded_at ? new Date(packet.recorded_at) : null), [packet?.recorded_at]);
   const live = useLiveStatus(connected, lastDataAt);
 
@@ -80,13 +82,15 @@ export default function VehicleDetails({ user, onLogout }) {
         <VehicleHero id={id} vehicle={vehicle} packet={packet} live={live} show3D={wide}
           onBack={() => navigate(isAdmin ? '/admin' : '/dashboard')} />
         <Tabs className="glass" tabs={tabs} value={tab} onChange={setTab} />
-        <div style={{ marginTop: 16 }}>
-          {tab === 'overview' && <Overview vehicleId={id} packet={packet} samples={samples} />}
-          {tab === 'battery' && <LiveView vehicleId={id} />}
-          {tab === 'charts' && <LiveCharts vehicleId={id} />}
-          {tab === 'map' && <MapView vehicleId={id} />}
-          {tab === 'faults' && <FaultHistory vehicleId={id} />}
-        </div>
+        <VehicleStreamContext.Provider value={stream}>
+          <div style={{ marginTop: 16 }}>
+            {tab === 'overview' && <Overview vehicleId={id} packet={packet} samples={samples} />}
+            {tab === 'battery' && <LiveView vehicleId={id} />}
+            {tab === 'charts' && <LiveCharts vehicleId={id} />}
+            {tab === 'map' && <MapView vehicleId={id} />}
+            {tab === 'faults' && <FaultHistory vehicleId={id} />}
+          </div>
+        </VehicleStreamContext.Provider>
       </div>
     </AppShell>
   );
