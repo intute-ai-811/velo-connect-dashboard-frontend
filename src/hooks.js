@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import api, { apiUrl } from './api';
+import api, { apiUrl, refreshAccessToken, signalLogout } from './api';
 
 /* Viewport width — re-renders only when the width changes. */
 export function useW() {
@@ -28,9 +28,13 @@ export function useLiveStatus(connected, lastDataAt) {
   return live;
 }
 
-/* Subscribes to a vehicle's live telemetry: SSE stream plus a 5 s /live poll
-   as fallback. Calls onData(packet) for every packet from either source.
-   Returns whether the SSE stream is currently connected. */
+/* Subscribes to a vehicle's live telemetry. Calls onData(packet) for every
+   packet. The SSE stream authenticates with the HttpOnly cookie. While the
+   stream is down, /live is polled every 5 s as a fallback. On a stream error
+   the access cookie is refreshed before reconnecting (EventSource can't see
+   the HTTP status, and an expired cookie is the usual cause); if the refresh
+   is rejected the session is over. Reconnects back off 1 s → 30 s.
+   Returns whether the stream is currently connected. */
 export function useVehicleStream(vehicleId, onData, enabled = true) {
   const [connected, setConnected] = useState(false);
   const onDataRef = useRef(onData);
@@ -40,36 +44,35 @@ export function useVehicleStream(vehicleId, onData, enabled = true) {
     if (!enabled) { setConnected(false); return; }
     let dead = false;
     let es = null;
+    let open = false;
     let retryTimer = null;
-    let retryMs = 2_000;
+    let retryMs = 1_000;
+    const id = encodeURIComponent(vehicleId);
     const emit = d => { if (!dead && d) onDataRef.current(d); };
 
-    const snap = () => api.get(`/api/vehicles/${encodeURIComponent(vehicleId)}/live`).then(r => emit(r.data)).catch(() => {});
+    const snap = () => api.get(`/api/vehicles/${id}/live`).then(r => emit(r.data)).catch(() => { /* next tick */ });
     snap();
-    const poll = setInterval(snap, 5_000);
+    const poll = setInterval(() => { if (!open) snap(); }, 5_000);
 
-    /* EventSource can't send the Authorization header, so trade it for a
-       short-lived single-use ticket. Its built-in retry would reuse a spent
-       ticket, so on error we close it and reconnect with a fresh one. */
-    const connect = async () => {
-      let ticket;
-      try {
-        ticket = (await api.post(`/api/vehicles/${encodeURIComponent(vehicleId)}/stream-ticket`)).data?.ticket;
-      } catch (e) {
-        if (e.response?.status === 401 || e.response?.status === 403) return; // polling surfaces the problem
-      }
-      if (dead) return;
-      if (!ticket) { scheduleRetry(); return; }
+    const setOpen = v => { open = v; setConnected(v); };
 
-      es = new EventSource(apiUrl(`/api/vehicles/${encodeURIComponent(vehicleId)}/stream?ticket=${encodeURIComponent(ticket)}`));
-      es.onopen    = () => { retryMs = 2_000; setConnected(true); };
-      es.onmessage = e => { try { emit(JSON.parse(e.data)); } catch { /* ignore */ } };
-      es.onerror   = () => { setConnected(false); es?.close(); es = null; scheduleRetry(); };
-    };
-    const scheduleRetry = () => {
+    const connect = () => {
       if (dead) return;
-      retryTimer = setTimeout(connect, retryMs);
-      retryMs = Math.min(retryMs * 2, 30_000);
+      es = new EventSource(apiUrl(`/api/vehicles/${id}/stream`), { withCredentials: true });
+      es.onopen    = () => { retryMs = 1_000; setOpen(true); };
+      es.onmessage = e => { try { emit(JSON.parse(e.data)); } catch { /* bad packet */ } };
+      es.onerror   = () => {
+        es?.close(); es = null; setOpen(false);
+        if (dead) return;
+        refreshAccessToken()
+          .then(() => { if (!dead) retryTimer = setTimeout(connect, 1_000); })
+          .catch(e => {
+            if (dead) return;
+            if (e.response?.status === 401 || e.response?.status === 400) { signalLogout(); return; }
+            retryTimer = setTimeout(connect, retryMs);
+            retryMs = Math.min(retryMs * 2, 30_000);
+          });
+      };
     };
     connect();
 
