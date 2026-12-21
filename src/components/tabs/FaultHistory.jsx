@@ -1,16 +1,8 @@
 import { useState, useEffect } from 'react';
 import api from '../../api';
+import { useW } from '../../hooks';
 import { AlertTriangle, RefreshCw, ShieldCheck, Calendar, Clock, Activity } from 'lucide-react';
 
-function useW() {
-  const [w, setW] = useState(() => window.innerWidth);
-  useEffect(() => {
-    const fn = () => setW(window.innerWidth);
-    window.addEventListener('resize', fn, { passive: true });
-    return () => window.removeEventListener('resize', fn);
-  }, []);
-  return w;
-}
 
 const G = {
   bg:      '#060b18',

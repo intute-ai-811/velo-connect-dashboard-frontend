@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, memo, useMemo } from 'react';
-import api, { apiUrl } from '../../api';
+import { useState, memo, useMemo, useCallback, useEffect } from 'react';
+import { useW, useLiveStatus, useVehicleStream } from '../../hooks';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { Gauge, Battery, Zap, Activity, Thermometer } from 'lucide-react';
 
@@ -32,15 +32,6 @@ function fmtTime(ts) {
   return new Date(ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
-function useW() {
-  const [w, setW] = useState(() => window.innerWidth);
-  useEffect(() => {
-    const fn = () => setW(window.innerWidth);
-    window.addEventListener('resize', fn, { passive: true });
-    return () => window.removeEventListener('resize', fn);
-  }, []);
-  return w;
-}
 
 function toPoint(d) {
   return {
@@ -53,23 +44,6 @@ function toPoint(d) {
   };
 }
 
-/* ─────────────────────────────────────────────
-   HOOK: live status — re-renders only when the
-   boolean flips, not every clock tick
-───────────────────────────────────────────── */
-function useLiveStatus(connected, lastDataAt) {
-  const [live, setLive] = useState(false);
-  useEffect(() => {
-    function check() {
-      const stale = !!lastDataAt && Date.now() - lastDataAt.getTime() > 15_000;
-      setLive(connected && !!lastDataAt && !stale);
-    }
-    check();
-    const t = setInterval(check, 2_000);
-    return () => clearInterval(t);
-  }, [connected, lastDataAt]);
-  return live;
-}
 
 /* ─────────────────────────────────────────────
    CUSTOM TOOLTIP
@@ -218,37 +192,23 @@ export default function LiveCharts({ vehicleId }) {
   const sm = w < 640;
 
   const [chartData,  setChartData]  = useState([]);
-  const [connected,  setConnected]  = useState(false);
   const [lastPacket, setLastPacket] = useState(null);
-  const esRef = useRef(null);
 
-  useEffect(() => {
-    let dead = false;
-    const token = (() => { try { return JSON.parse(localStorage.getItem('user'))?.token; } catch { return ''; } })();
+  /* reset the rolling window when switching vehicles */
+  useEffect(() => { setChartData([]); setLastPacket(null); }, [vehicleId]);
 
-    const addPoint = d => {
-      setLastPacket(d);
-      const pt = toPoint(d);
-      setChartData(prev => {
-        const last = prev.at(-1);
-        if (last && last.ts === pt.ts) return prev;
-        const cutoff = Date.now() - WINDOW_MS;
-        return [...prev.filter(p => p.ts >= cutoff), pt].slice(-MAX_POINTS);
-      });
-    };
+  const addPoint = useCallback(d => {
+    setLastPacket(d);
+    const pt = toPoint(d);
+    setChartData(prev => {
+      const last = prev.at(-1);
+      if (last && last.ts === pt.ts) return prev;
+      const cutoff = Date.now() - WINDOW_MS;
+      return [...prev.filter(p => p.ts >= cutoff), pt].slice(-MAX_POINTS);
+    });
+  }, []);
 
-    const snap = () => api.get(`/api/vehicles/${vehicleId}/live`)
-      .then(r => { if (!dead && r.data) addPoint(r.data); }).catch(() => {});
-    snap();
-    const t = setInterval(snap, 5_000);
-
-    const es = new EventSource(apiUrl(`/api/vehicles/${vehicleId}/stream?token=${encodeURIComponent(token)}`));
-    esRef.current = es;
-    es.onopen    = () => setConnected(true);
-    es.onmessage = e => { try { addPoint(JSON.parse(e.data)); } catch {} };
-    es.onerror   = () => setConnected(false);
-    return () => { dead = true; clearInterval(t); es.close(); };
-  }, [vehicleId]);
+  const connected = useVehicleStream(vehicleId, addPoint);
 
   /* lastDataAt only changes when a new packet arrives */
   const lastDataAt = useMemo(

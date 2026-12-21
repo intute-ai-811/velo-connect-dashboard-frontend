@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, memo, useMemo } from 'react';
-import api, { apiUrl } from '../../api';
+import { useState, memo, useMemo, useCallback } from 'react';
+import { useW, useLiveStatus, useVehicleStream } from '../../hooks';
 import { MapPin, Zap, Gauge, AlertTriangle, Activity, Battery, Cpu } from 'lucide-react';
 
 /* ── THEME ── */
@@ -31,34 +31,7 @@ function formatFaults(f) {
   return JSON.stringify(f);
 }
 
-/* viewport width — re-renders only when width changes */
-function useW() {
-  const [w, setW] = useState(() => window.innerWidth);
-  useEffect(() => {
-    const fn = () => setW(window.innerWidth);
-    window.addEventListener('resize', fn, { passive: true });
-    return () => window.removeEventListener('resize', fn);
-  }, []);
-  return w;
-}
 
-/* ─────────────────────────────────────────────
-   HOOK: live status — only re-renders when the
-   boolean flips, not every clock tick
-───────────────────────────────────────────── */
-function useLiveStatus(connected, lastDataAt) {
-  const [live, setLive] = useState(false);
-  useEffect(() => {
-    function check() {
-      const stale = !!lastDataAt && Date.now() - lastDataAt.getTime() > 15_000;
-      setLive(connected && !!lastDataAt && !stale);
-    }
-    check();
-    const t = setInterval(check, 2_000);
-    return () => clearInterval(t);
-  }, [connected, lastDataAt]);
-  return live;
-}
 
 /* ─────────────────────────────────────────────
    SOC RING
@@ -313,24 +286,10 @@ export default function LiveView({ vehicleId }) {
   const sm = w < 640, md = w < 768;
 
   const [data,       setData]       = useState(null);
-  const [connected,  setConnected]  = useState(false);
   const [lastUpdate, setLastUpdate] = useState(null);
-  const esRef = useRef(null);
 
-  useEffect(() => {
-    let dead = false;
-    const token = (() => { try { return JSON.parse(localStorage.getItem('user'))?.token; } catch { return ''; } })();
-    const snap = () => api.get(`/api/vehicles/${vehicleId}/live`)
-      .then(r => { if (!dead && r.data) { setData(r.data); setLastUpdate(new Date()); } }).catch(() => {});
-    snap();
-    const t = setInterval(snap, 5_000);
-    const es = new EventSource(apiUrl(`/api/vehicles/${vehicleId}/stream?token=${encodeURIComponent(token)}`));
-    esRef.current = es;
-    es.onopen    = () => setConnected(true);
-    es.onmessage = e => { try { setData(JSON.parse(e.data)); setLastUpdate(new Date()); } catch {} };
-    es.onerror   = () => setConnected(false);
-    return () => { dead = true; clearInterval(t); es.close(); };
-  }, [vehicleId]);
+  const onPacket  = useCallback(d => { setData(d); setLastUpdate(new Date()); }, []);
+  const connected = useVehicleStream(vehicleId, onPacket);
 
   /* lastDataAt — only changes when new data arrives */
   const lastDataAt = useMemo(

@@ -26,10 +26,16 @@ export default function CustomerMaster({ user, onLogout }) {
   const [form,      setForm]      = useState(EMPTY);
   const [saving,    setSaving]    = useState(false);
   const [error,     setError]     = useState('');
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
     setLoading(true);
-    try { const r = await api.get('/api/admin/customers'); setCustomers(r.data.data); }
+    setLoadError('');
+    try { const r = await api.get('/api/admin/customers'); setCustomers(r.data?.data ?? []); }
+    catch (e) {
+      if (e.response?.status === 401) { onLogout(); return; }
+      setLoadError(e.response?.data?.error || 'Could not load customers.');
+    }
     finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
@@ -89,6 +95,12 @@ export default function CustomerMaster({ user, onLogout }) {
                   <tr><td colSpan={5} style={{ padding:'80px', textAlign:'center' }}>
                     <Loader2 style={{ width:28,height:28,color:'#2563eb',animation:'spin 0.7s linear infinite',margin:'0 auto 12px' }}/>
                     <p style={{ color:T.textSub, fontSize:13 }}>Loading customers…</p>
+                  </td></tr>
+                ) : loadError ? (
+                  <tr><td colSpan={5} style={{ padding:'80px', textAlign:'center' }}>
+                    <AlertCircle style={{ width:24,height:24,color:'#fca5a5',margin:'0 auto 12px' }}/>
+                    <p style={{ color:'#fca5a5', fontSize:13, margin:'0 0 12px' }}>{loadError}</p>
+                    <button onClick={load} style={{ padding:'8px 18px', borderRadius:10, border:`1px solid ${T.border}`, background:'rgba(37,99,235,0.08)', color:T.text, fontSize:12, cursor:'pointer', fontFamily:'inherit' }}>Retry</button>
                   </td></tr>
                 ) : customers.length===0 ? (
                   <tr><td colSpan={5} style={{ padding:'80px', textAlign:'center' }}>

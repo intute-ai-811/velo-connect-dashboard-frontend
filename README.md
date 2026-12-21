@@ -102,7 +102,7 @@ npm install
 
 ```bash
 cp .env.example .env
-# Set VITE_API_URL to your backend origin
+# Set VITE_API_BASE_URL to your backend origin
 ```
 
 ### Run (development)
@@ -119,16 +119,17 @@ App starts at `http://localhost:5173`
 
 | Variable | Description | Example |
 |---|---|---|
-| `VITE_API_URL` | Backend base URL (no trailing slash) | `https://api.yourdomain.com` |
+| `VITE_API_BASE_URL` | Backend base URL (no trailing slash). Baked in at build time. If unset, requests go to the page's own origin (the dev server proxies `/api` to `localhost:5000`). | `https://api.yourdomain.com` |
+| `PORT` | Dev server port (optional, default 5173) | `5173` |
 
 Create a `.env` file:
 ```
-VITE_API_URL=https://api.yourdomain.com
+VITE_API_BASE_URL=https://api.yourdomain.com
 ```
 
 For local development against a local backend:
 ```
-VITE_API_URL=http://localhost:5000
+VITE_API_BASE_URL=http://localhost:5000
 ```
 
 ---
@@ -138,6 +139,7 @@ VITE_API_URL=http://localhost:5000
 ```
 src/
 ├── api.js                        # Axios instance + apiUrl helper (SSE base URL)
+├── hooks.js                      # Shared: useW, useLiveStatus, useVehicleStream (SSE + polling), statusOf
 ├── App.jsx                       # Router setup
 ├── main.jsx                      # React root
 ├── index.css                     # Tailwind base + global resets
@@ -164,7 +166,7 @@ src/
 
 ### Live View — `LiveView.jsx`
 
-Uses **SSE** (`/api/vehicles/:id/stream`) for real-time updates + 5-second polling fallback.
+Uses **SSE** (`/api/vehicles/:id/stream`) for real-time updates + 5-second polling fallback. The stream is opened with a short-lived single-use ticket from `POST /api/vehicles/:id/stream-ticket` (never the login token in the URL); see `useVehicleStream` in `src/hooks.js`.
 
 Layout:
 ```
@@ -271,7 +273,7 @@ location / {
 ### Environment variables at build time
 
 ```bash
-VITE_API_URL=https://api.yourdomain.com npm run build
+VITE_API_BASE_URL=https://api.yourdomain.com npm run build
 ```
 
 Or set in your hosting platform's environment variable settings before triggering a deploy.
@@ -280,7 +282,7 @@ Or set in your hosting platform's environment variable settings before triggerin
 
 ## Production Checklist
 
-- [ ] `VITE_API_URL` points to the production backend (HTTPS)
+- [ ] `VITE_API_BASE_URL` points to the production backend (HTTPS)
 - [ ] Static host configured to redirect all paths to `index.html`
 - [ ] CORS on the backend allows the frontend origin exactly
 - [ ] Backend `fault_events` migration has been run

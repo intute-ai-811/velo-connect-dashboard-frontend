@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../api';
-import { Plus, Pencil, Trash2, Truck } from 'lucide-react';
+import { Plus, Pencil, Trash2, Truck, AlertCircle } from 'lucide-react';
 import Header from '../Header';
 import FooterFixed from '../Footer';
 import { Modal, Field } from './CustomerMaster';
@@ -25,10 +25,16 @@ export default function VehicleMaster({ user, onLogout }) {
   const [form,      setForm]      = useState(EMPTY);
   const [saving,    setSaving]    = useState(false);
   const [error,     setError]     = useState('');
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
     setLoading(true);
-    try { const [vR,cR] = await Promise.all([api.get('/api/admin/vehicles'),api.get('/api/admin/customers')]); setVehicles(vR.data.data); setCustomers(cR.data.data); }
+    setLoadError('');
+    try { const [vR,cR] = await Promise.all([api.get('/api/admin/vehicles'),api.get('/api/admin/customers')]); setVehicles(vR.data?.data ?? []); setCustomers(cR.data?.data ?? []); }
+    catch (e) {
+      if (e.response?.status === 401) { onLogout(); return; }
+      setLoadError(e.response?.data?.error || 'Could not load vehicles.');
+    }
     finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
@@ -90,6 +96,12 @@ export default function VehicleMaster({ user, onLogout }) {
                   <tr><td colSpan={5} style={{ padding:'80px', textAlign:'center' }}>
                     <div style={{ width:28,height:28,border:'2px solid rgba(37,99,235,0.25)',borderTopColor:'#2563eb',borderRadius:'50%',animation:'spin 0.7s linear infinite',margin:'0 auto 12px' }}/>
                     <p style={{ color:T.textSub, fontSize:13 }}>Loading vehicles…</p>
+                  </td></tr>
+                ) : loadError ? (
+                  <tr><td colSpan={5} style={{ padding:'80px', textAlign:'center' }}>
+                    <AlertCircle style={{ width:24,height:24,color:'#fca5a5',margin:'0 auto 12px' }}/>
+                    <p style={{ color:'#fca5a5', fontSize:13, margin:'0 0 12px' }}>{loadError}</p>
+                    <button onClick={load} style={{ padding:'8px 18px', borderRadius:10, border:`1px solid ${T.border}`, background:'rgba(37,99,235,0.08)', color:T.text, fontSize:12, cursor:'pointer', fontFamily:'inherit' }}>Retry</button>
                   </td></tr>
                 ) : vehicles.length===0 ? (
                   <tr><td colSpan={5} style={{ padding:'80px', textAlign:'center' }}>

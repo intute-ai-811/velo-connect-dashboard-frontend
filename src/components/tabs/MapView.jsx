@@ -1,15 +1,6 @@
 import { useState, useEffect, useRef, useCallback, memo, useMemo } from 'react';
-
-function useW() {
-  const [w, setW] = useState(() => window.innerWidth);
-  useEffect(() => {
-    const fn = () => setW(window.innerWidth);
-    window.addEventListener('resize', fn, { passive: true });
-    return () => window.removeEventListener('resize', fn);
-  }, []);
-  return w;
-}
-import api, { apiUrl } from '../../api';
+import { useW, useLiveStatus, useVehicleStream } from '../../hooks';
+import api from '../../api';
 import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Radio, History, RefreshCw, Wifi, WifiOff, MapPin, Navigation } from 'lucide-react';
@@ -32,23 +23,6 @@ const PATH_HIST_ROUTE  = { color: '#2563eb', weight: 3, opacity: 0.85 };
 const PATH_HIST_START  = { color: '#22c55e', fillColor: '#22c55e', fillOpacity: 1 };
 const PATH_HIST_END    = { color: '#f97316', fillColor: '#f97316', fillOpacity: 1 };
 
-/* ─────────────────────────────────────────────
-   HOOK: live status — only re-renders when the
-   boolean actually flips
-───────────────────────────────────────────── */
-function useLiveStatus(connected, lastDataAt) {
-  const [live, setLive] = useState(false);
-  useEffect(() => {
-    function check() {
-      const stale = !!lastDataAt && Date.now() - lastDataAt.getTime() > 15_000;
-      setLive(connected && !!lastDataAt && !stale);
-    }
-    check();
-    const t = setInterval(check, 2_000);
-    return () => clearInterval(t);
-  }, [connected, lastDataAt]);
-  return live;
-}
 
 /* ── Auto-pan the map ── */
 function MapController({ center, shouldPan }) {
@@ -119,8 +93,6 @@ export default function MapView({ vehicleId }) {
   const [liveSpeed, setLiveSpeed] = useState(null);
   const [liveTrail, setLiveTrail] = useState([]);
   const [liveTs,    setLiveTs]    = useState(null);
-  const [connected, setConnected] = useState(false);
-  const esRef = useRef(null);
 
   /* history */
   const [points,      setPoints]      = useState([]);
@@ -133,40 +105,25 @@ export default function MapView({ vehicleId }) {
   const [mapKey, setMapKey] = useState(0);
 
   /* ── live SSE + polling ── */
-  useEffect(() => {
-    if (mode !== 'live') { esRef.current?.close(); esRef.current = null; setConnected(false); return; }
-    const token = (() => { try { return JSON.parse(localStorage.getItem('user'))?.token; } catch { return ''; } })();
-    let dead = false;
+  const apply = useCallback(d => {
+    const lat = d.location?.latitude, lng = d.location?.longitude;
+    const ts  = d.recorded_at ? new Date(d.recorded_at) : new Date();
+    if (lat != null && lng != null) {
+      /* Only update livePos if the coordinates actually changed */
+      setLivePos(prev => (prev && prev[0] === lat && prev[1] === lng) ? prev : [lat, lng]);
+      setLiveSpeed(d.general?.speed ?? null);
+      setLiveTs(ts);
+      setCenter(prev => (prev[0] === lat && prev[1] === lng) ? prev : [lat, lng]);
+      setLiveTrail(prev => {
+        const last = prev[prev.length - 1];
+        if (last && last[0] === lat && last[1] === lng) return prev;
+        const n = [...prev, [lat, lng]];
+        return n.length > 200 ? n.slice(-200) : n;
+      });
+    }
+  }, []);
 
-    const apply = d => {
-      const lat = d.location?.latitude, lng = d.location?.longitude;
-      const ts  = d.recorded_at ? new Date(d.recorded_at) : new Date();
-      if (lat != null && lng != null) {
-        /* Only update livePos if the coordinates actually changed */
-        setLivePos(prev => (prev && prev[0] === lat && prev[1] === lng) ? prev : [lat, lng]);
-        setLiveSpeed(d.general?.speed ?? null);
-        setLiveTs(ts);
-        setCenter(prev => (prev[0] === lat && prev[1] === lng) ? prev : [lat, lng]);
-        setLiveTrail(prev => {
-          const last = prev[prev.length - 1];
-          if (last && last[0] === lat && last[1] === lng) return prev;
-          const n = [...prev, [lat, lng]];
-          return n.length > 200 ? n.slice(-200) : n;
-        });
-      }
-    };
-
-    const snap = () => api.get(`/api/vehicles/${vehicleId}/live`)
-      .then(r => { if (!dead && r.data) apply(r.data); }).catch(() => {});
-    snap();
-    const t = setInterval(snap, 5_000);
-    const es = new EventSource(apiUrl(`/api/vehicles/${vehicleId}/stream?token=${encodeURIComponent(token)}`));
-    esRef.current = es;
-    es.onopen    = () => setConnected(true);
-    es.onerror   = () => setConnected(false);
-    es.onmessage = e => { try { apply(JSON.parse(e.data)); } catch {} };
-    return () => { dead = true; clearInterval(t); es.close(); esRef.current = null; };
-  }, [vehicleId, mode]);
+  const connected = useVehicleStream(vehicleId, apply, mode === 'live');
 
   /* ── history load ── */
   const loadHistory = useCallback(async () => {

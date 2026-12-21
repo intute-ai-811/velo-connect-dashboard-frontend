@@ -1,14 +1,6 @@
 import { useState, useEffect } from 'react';
-
-function useW() {
-  const [w, setW] = useState(() => window.innerWidth);
-  useEffect(() => {
-    const fn = () => setW(window.innerWidth);
-    window.addEventListener('resize', fn, { passive: true });
-    return () => window.removeEventListener('resize', fn);
-  }, []);
-  return w;
-}
+import api from '../api';
+import { useW } from '../hooks';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Radio, BarChart2, AlertTriangle, MapPin, Hash } from 'lucide-react';
 import Header from './Header';
@@ -32,10 +24,31 @@ export default function VehicleDetails({ user, onLogout }) {
   const w = useW();
   const sm = w < 640;
 
-  const vehicle = (() => { try { return JSON.parse(localStorage.getItem('selectedVehicle')); } catch { return null; } })();
+  /* Use the vehicle cached by the dashboard click; on a direct link (or a stale
+     cache for another vehicle) look it up from the user's vehicle list instead. */
+  const [vehicle, setVehicle] = useState(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem('selectedVehicle'));
+      return v?.vehicle_no === id ? v : null;
+    } catch { return null; }
+  });
+  useEffect(() => {
+    if (vehicle?.vehicle_no === id) return;
+    let dead = false;
+    const url = user?.role === 'admin' ? '/api/vehicles/admin-summary' : '/api/vehicles/my';
+    api.get(url).then(r => {
+      const list = Array.isArray(r.data?.data) ? r.data.data : Array.isArray(r.data) ? r.data : [];
+      const v = list.find(x => x.vehicle_no === id);
+      if (!dead) {
+        setVehicle(v || null);
+        if (v) { try { localStorage.setItem('selectedVehicle', JSON.stringify(v)); } catch {} }
+      }
+    }).catch(e => { if (!dead && e.response?.status === 401) onLogout(); });
+    return () => { dead = true; };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const tabs   = user?.role === 'admin' ? ADMIN_TABS : [ADMIN_TABS[0]];
   const backTo = user?.role === 'admin' ? '/admin' : '/dashboard';
-  const name   = vehicle?.vehicle_no || `Vehicle ${id}`;
+  const name   = id;  // route param is the vehicle_no
   const sub    = [vehicle?.make, vehicle?.model].filter(Boolean).join(' · ');
 
   return (

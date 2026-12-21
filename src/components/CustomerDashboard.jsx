@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api';
+import { useW, statusOf } from '../hooks';
 import { RefreshCcw, Search, Loader2, AlertCircle } from 'lucide-react';
 import Header from './Header';
 import FooterFixed from './Footer';
@@ -19,26 +20,7 @@ const T = {
   textMuted:  'rgba(56,189,248,0.22)',
 };
 
-/* ── Window width hook ── */
-function useW() {
-  const [w, setW] = useState(() => window.innerWidth);
-  useEffect(() => {
-    const fn = () => setW(window.innerWidth);
-    window.addEventListener('resize', fn, { passive: true });
-    return () => window.removeEventListener('resize', fn);
-  }, []);
-  return w;
-}
 
-/* ── Fix #2: statusOf now correctly returns 'idle' for vehicles
-      inactive between 15 seconds and 5 minutes ── */
-function statusOf(lastSeen) {
-  if (!lastSeen) return 'offline';
-  const age = Date.now() - new Date(lastSeen).getTime();
-  if (age < 15_000)  return 'online';
-  if (age < 300_000) return 'idle';   // < 5 minutes → idle
-  return 'offline';
-}
 
 /* ── Status pill ── */
 function StatusPill({ status }) {
