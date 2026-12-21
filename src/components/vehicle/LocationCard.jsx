@@ -13,7 +13,13 @@ const INDIA = [20.59, 78.96];
 function Follow({ pos, route }) {
   const map = useMap();
   const fitted = useRef(false);
-  useEffect(() => { if (pos && !route) map.panTo(pos); }, [pos, route, map]);
+  const zoomed = useRef(false);
+  useEffect(() => {
+    if (!pos || route) return;
+    // The map mounts before the first packet (India-wide view): zoom in once, then just follow.
+    if (!zoomed.current) { zoomed.current = true; map.setView(pos, 15); }
+    else map.panTo(pos);
+  }, [pos, route, map]);
   useEffect(() => {
     if (route?.length > 1 && !fitted.current) { fitted.current = true; map.fitBounds(route, { padding: [20, 20] }); }
     if (!route) fitted.current = false;
