@@ -64,13 +64,19 @@ export function useVehicleStream(vehicleId, onData, enabled = true) {
       es.onerror   = () => {
         es?.close(); es = null; setOpen(false);
         if (dead) return;
+        // Back off on every failure (403 / 429 / 5xx would otherwise reconnect
+        // and rotate the session every second); only onopen resets retryMs.
+        const scheduleRetry = () => {
+          if (dead) return;
+          retryTimer = setTimeout(connect, retryMs);
+          retryMs = Math.min(retryMs * 2, 30_000);
+        };
         refreshAccessToken()
-          .then(() => { if (!dead) retryTimer = setTimeout(connect, 1_000); })
+          .then(scheduleRetry)
           .catch(e => {
             if (dead) return;
             if (e.response?.status === 401 || e.response?.status === 400) { signalLogout(); return; }
-            retryTimer = setTimeout(connect, retryMs);
-            retryMs = Math.min(retryMs * 2, 30_000);
+            scheduleRetry();
           });
       };
     };

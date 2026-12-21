@@ -1,6 +1,6 @@
 import { useState, useEffect, Component } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import api, { refreshAccessToken } from './api';
+import api, { refreshAccessToken, AUTH_REFRESHED_AT } from './api';
 import LoginModal from './components/LoginModal';
 import AdminDashboard from './components/AdminDashboard';
 import CustomerDashboard from './components/CustomerDashboard';
@@ -99,10 +99,12 @@ export default function App() {
   function clearSession() {
     localStorage.removeItem('user');
     localStorage.removeItem('selectedVehicle');
+    localStorage.removeItem(AUTH_REFRESHED_AT);
     setUser(null);
   }
 
   function handleLogin(userData) {
+    localStorage.removeItem(AUTH_REFRESHED_AT); // fresh session: never skip its first refresh
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
   }

@@ -20,13 +20,30 @@ export function signalLogout() {
   window.dispatchEvent(new CustomEvent('auth:logout'));
 }
 
-/* One refresh at a time: many requests / streams can hit 401 together. */
+/* The server rotates the refresh token on every refresh and treats reuse of an
+   already-rotated token as theft (revoking ALL the user's sessions). Two tabs
+   refreshing at once would send the stale cookie from the second tab, so
+   refreshes are serialised across tabs (Web Locks) and skipped if another tab
+   refreshed in the last 10 s — the browser already holds the new cookies. */
+export const AUTH_REFRESHED_AT = 'authRefreshedAt';
+const REFRESH_SKIP_MS = 10_000;
+
+async function refreshOnce() {
+  let last = 0;
+  try { last = Number(localStorage.getItem(AUTH_REFRESHED_AT)) || 0; } catch { /* storage unavailable */ }
+  if (last && Date.now() - last < REFRESH_SKIP_MS) return;
+  await api.post('/api/auth/token/refresh', undefined, { _noRefresh: true });
+  try { localStorage.setItem(AUTH_REFRESHED_AT, String(Date.now())); } catch { /* storage unavailable */ }
+}
+
+/* One refresh at a time in this tab: many requests / streams can hit 401 together. */
 let inflightRefresh = null;
 export function refreshAccessToken() {
   if (!inflightRefresh) {
-    inflightRefresh = api
-      .post('/api/auth/token/refresh', undefined, { _noRefresh: true })
-      .finally(() => { inflightRefresh = null; });
+    const run = navigator.locks?.request
+      ? navigator.locks.request('velo-auth-refresh', refreshOnce)
+      : refreshOnce();
+    inflightRefresh = run.finally(() => { inflightRefresh = null; });
   }
   return inflightRefresh;
 }
