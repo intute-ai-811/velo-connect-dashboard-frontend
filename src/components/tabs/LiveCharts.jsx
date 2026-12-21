@@ -93,7 +93,7 @@ const ChartCard = memo(function ChartCard({ cfg, data }) {
 
   /* stable activeDot — prevents new object reference on every render */
   const activeDot = useMemo(
-    () => ({ r: 4, fill: cfg.color, stroke: G.bg, strokeWidth: 2 }),
+    () => ({ r: 4, fill: cfg.color, stroke: '#0d1528', strokeWidth: 2 }),
     [cfg.color]
   );
 

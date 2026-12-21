@@ -160,3 +160,7 @@
 .pw .input{padding-right:42px}
 .pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);cursor:pointer;padding:6px;display:grid}
 @media (max-width:899px){.login{grid-template-columns:1fr}.login-show{display:none}}
+/* Leaflet popups: opaque dark panel (leaflet.css defaults to white; the
+   .leaflet-container prefix wins regardless of stylesheet order) */
+.leaflet-container .leaflet-popup-content-wrapper,.leaflet-container .leaflet-popup-tip{background:#0d1528;color:var(--text);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.leaflet-container .leaflet-popup-content-wrapper{border:1px solid var(--line);border-radius:12px}

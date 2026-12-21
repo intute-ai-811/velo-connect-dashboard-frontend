@@ -183,8 +183,8 @@ export default function MapView({ vehicleId }) {
         @keyframes liveRingB { 0%{transform:scale(1);opacity:0.5} 100%{transform:scale(2.2);opacity:0} }
         @keyframes spin       { to{transform:rotate(360deg)} }
         .leaflet-container { background:#0a101e !important; }
-        .leaflet-popup-content-wrapper { background:rgba(255,255,255,0.045)!important;border:1px solid rgba(34,211,238,0.3)!important;border-radius:10px!important;color:rgba(238,244,255,0.9)!important;box-shadow:0 8px 32px rgba(0,0,0,0.7)!important; }
-        .leaflet-popup-tip { background:rgba(255,255,255,0.045)!important; }
+        .leaflet-popup-content-wrapper { background:#0d1528!important;border:1px solid rgba(34,211,238,0.3)!important;border-radius:10px!important;color:rgba(238,244,255,0.9)!important;box-shadow:0 8px 32px rgba(0,0,0,0.7)!important; }
+        .leaflet-popup-tip { background:#0d1528!important; }
         .leaflet-popup-content { color:rgba(238,244,255,0.85)!important;font-size:13px!important; }
         .leaflet-control-zoom a { background:rgba(255,255,255,0.045)!important;border-color:rgba(34,211,238,0.28)!important;color:rgba(141,155,189,0.8)!important; }
         .leaflet-control-zoom a:hover { background:rgba(34,211,238,0.18)!important; }
