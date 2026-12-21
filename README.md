@@ -70,6 +70,10 @@ Roles:
 
 ## Design system
 
+- Tokens live in `src/theme/tokens.css` and classes in `src/theme/ui.css`.
+- Components live in `src/ui/`.
+- Status thresholds live in `src/ui/status.js`.
+- Run the unit tests (Vitest) with `npm test`.
 - Demo vehicle: `DEMO-3W-001` is a simulated vehicle (admin fleet list only) that runs mock telemetry client-side for showcases; set `VITE_DEMO_VEHICLE=false` to hide it.
 
 ## Tech Stack

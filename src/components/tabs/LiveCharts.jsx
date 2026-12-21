@@ -176,7 +176,7 @@ const Blobs = memo(function Blobs() {
       {[
         { w: 380, h: 380, c: 'rgba(34,211,238,0.1)',   t: -100, l: -100 },
         { w: 280, h: 280, c: 'rgba(34,211,238,0.07)', t:  320, r:  -80 },
-        { w: 220, h: 220, c: 'rgba(112,26,217,0.07)', b:   20, l:   40 },
+        { w: 220, h: 220, c: 'rgba(34,211,238,0.07)', b:   20, l:   40 },
       ].map(({ w,h,c,t,l,r,b: bot }, i) => (
         <div key={i} style={{ position: 'absolute', borderRadius: '50%', filter: 'blur(100px)', pointerEvents: 'none', zIndex: 0, width: w, height: h, background: c, top: t, left: l, right: r, bottom: bot }} />
       ))}

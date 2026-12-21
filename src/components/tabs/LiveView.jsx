@@ -266,7 +266,7 @@ function Card({ children, style, accent }) {
 const BLOBS = [
   { w: 400, h: 400, c: 'rgba(34,211,238,0.11)',  t: -120, l: -120 },
   { w: 300, h: 300, c: 'rgba(34,211,238,0.07)', t:  280, r:  -90 },
-  { w: 240, h: 240, c: 'rgba(112,26,217,0.07)', b:   30, l:   20 },
+  { w: 240, h: 240, c: 'rgba(34,211,238,0.07)', b:   30, l:   20 },
 ];
 const Blobs = memo(function Blobs() {
   return (
