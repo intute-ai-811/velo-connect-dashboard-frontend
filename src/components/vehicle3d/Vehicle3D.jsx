@@ -64,7 +64,11 @@ export default function Vehicle3D({ soc, speed, motorTemp, hasFault = false, sho
     const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
     let lastPart = null;
     const el = renderer.domElement;
-    const onMove = e => {
+    // Pointer moves are coalesced: one raycast and at most one setTip per frame.
+    let tipRaf = 0, lastMove = null;
+    const updateTip = () => {
+      tipRaf = 0;
+      const e = lastMove;
       const b = el.getBoundingClientRect();
       ptr.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
       ray.setFromCamera(ptr, camera);
@@ -73,7 +77,11 @@ export default function Vehicle3D({ soc, speed, motorTemp, hasFault = false, sho
       else if (lastPart) setTip(null);
       lastPart = part;
     };
-    const onLeave = () => { lastPart = null; setTip(null); };
+    const onMove = e => {
+      lastMove = { clientX: e.clientX, clientY: e.clientY };
+      if (!tipRaf) tipRaf = requestAnimationFrame(updateTip);
+    };
+    const onLeave = () => { cancelAnimationFrame(tipRaf); tipRaf = 0; lastPart = null; setTip(null); };
     if (!showcase) { el.addEventListener('pointermove', onMove); el.addEventListener('pointerleave', onLeave); }
 
     const clock = new THREE.Clock();
@@ -92,11 +100,11 @@ export default function Vehicle3D({ soc, speed, motorTemp, hasFault = false, sho
     loop();
 
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
+      cancelAnimationFrame(raf); cancelAnimationFrame(tipRaf); ro.disconnect(); io.disconnect();
       el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave);
       controls.dispose();
       scene.traverse(o => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach(m => m.dispose()); });
-      renderer.dispose(); el.remove(); modelRef.current = null;
+      renderer.forceContextLoss(); renderer.dispose(); el.remove(); modelRef.current = null;
     };
   }, [showcase]);
 
