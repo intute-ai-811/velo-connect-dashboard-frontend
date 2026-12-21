@@ -2,8 +2,7 @@ import { useState, useEffect, Component } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import api, { refreshAccessToken, logoutSession, AUTH_REFRESHED_AT } from './api';
 import LoginModal from './components/LoginModal';
-import AdminDashboard from './components/AdminDashboard';
-import CustomerDashboard from './components/CustomerDashboard';
+import FleetDashboard from './components/fleet/FleetDashboard';
 import VehicleDetails from './components/VehicleDetails';
 import CustomerMaster from './components/masters/CustomerMaster';
 import VehicleMaster from './components/masters/VehicleMaster';
@@ -169,13 +168,13 @@ export default function App() {
 
           <Route path="/admin" element={
             <ProtectedLayout user={user} allowedRoles={['admin']}>
-              <AdminDashboard user={user} onLogout={handleLogout} />
+              <FleetDashboard user={user} onLogout={handleLogout} mode="admin" />
             </ProtectedLayout>
           } />
 
           <Route path="/dashboard" element={
             <ProtectedLayout user={user} allowedRoles={['customer']}>
-              <CustomerDashboard user={user} onLogout={handleLogout} />
+              <FleetDashboard user={user} onLogout={handleLogout} mode="customer" />
             </ProtectedLayout>
           } />
 
