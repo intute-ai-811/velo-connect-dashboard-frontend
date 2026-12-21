@@ -81,7 +81,7 @@ const ChartCard = memo(function ChartCard({ cfg, data }) {
 
   /* stable tooltip content renderer — avoids new function ref on every render */
   const tooltipContent = useMemo(
-    () => props => <ChartTooltip {...props} unit={cfg.unit} color={cfg.color} />,
+    () => function TooltipContent(props) { return <ChartTooltip {...props} unit={cfg.unit} color={cfg.color} />; },
     [cfg.unit, cfg.color]
   );
 

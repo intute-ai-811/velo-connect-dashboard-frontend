@@ -63,7 +63,7 @@ export function useVehicleStream(vehicleId, onData, enabled = true) {
 
       es = new EventSource(apiUrl(`/api/vehicles/${encodeURIComponent(vehicleId)}/stream?ticket=${encodeURIComponent(ticket)}`));
       es.onopen    = () => { retryMs = 2_000; setConnected(true); };
-      es.onmessage = e => { try { emit(JSON.parse(e.data)); } catch {} };
+      es.onmessage = e => { try { emit(JSON.parse(e.data)); } catch { /* ignore */ } };
       es.onerror   = () => { setConnected(false); es?.close(); es = null; scheduleRetry(); };
     };
     const scheduleRetry = () => {

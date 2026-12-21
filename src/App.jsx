@@ -29,7 +29,6 @@ class ErrorBoundary extends Component {
     if (!this.state.error) return this.props.children;
 
     const msg   = this.state.error?.message || String(this.state.error);
-    const isDev = import.meta.env.DEV;
 
     return (
       <div style={{

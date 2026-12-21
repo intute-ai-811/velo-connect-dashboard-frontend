@@ -41,7 +41,7 @@ export default function VehicleDetails({ user, onLogout }) {
       const v = list.find(x => x.vehicle_no === id);
       if (!dead) {
         setVehicle(v || null);
-        if (v) { try { localStorage.setItem('selectedVehicle', JSON.stringify(v)); } catch {} }
+        if (v) { try { localStorage.setItem('selectedVehicle', JSON.stringify(v)); } catch { /* ignore */ } }
       }
     }).catch(e => { if (!dead && e.response?.status === 401) onLogout(); });
     return () => { dead = true; };
