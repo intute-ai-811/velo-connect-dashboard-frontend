@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, memo, useMemo } from 'react';
 import { useW, useLiveStatus, useVehicleStream } from '../../hooks';
-import api from '../../api';
+import api, { toApiTime } from '../../api';
 import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Radio, History, RefreshCw, Wifi, WifiOff, MapPin, Navigation } from 'lucide-react';
@@ -22,6 +22,7 @@ const PATH_LIVE_TRAIL  = { color: '#38bdf8', weight: 3, opacity: 0.7 };
 const PATH_HIST_ROUTE  = { color: '#2563eb', weight: 3, opacity: 0.85 };
 const PATH_HIST_START  = { color: '#22c55e', fillColor: '#22c55e', fillOpacity: 1 };
 const PATH_HIST_END    = { color: '#f97316', fillColor: '#f97316', fillOpacity: 1 };
+const HISTORY_LIMIT = 5000; // backend maximum
 
 
 /* ── Auto-pan the map ── */
@@ -129,9 +130,9 @@ export default function MapView({ vehicleId }) {
   const loadHistory = useCallback(async () => {
     setHistLoading(true);
     try {
-      const params = { limit: 1000 };
-      if (from) params.from = from;
-      if (to)   params.to   = to;
+      const params = { limit: HISTORY_LIMIT };
+      if (from) params.from = toApiTime(from);
+      if (to)   params.to   = toApiTime(to);
       const res = await api.get(`/api/vehicles/${encodeURIComponent(vehicleId)}/location`, { params });
       setPoints(res.data);
       if (res.data.length > 0) {
@@ -250,7 +251,11 @@ export default function MapView({ vehicleId }) {
           {points.length > 0 && (
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, padding: '6px 13px', background: 'rgba(37,99,235,0.08)', border: `1px solid ${G.border}`, borderRadius: 20 }}>
               <Navigation style={{ width: 10, height: 10, color: G.sub }} />
-              <span style={{ fontSize: 11, fontWeight: 700, color: G.sub }}>{points.length} points</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: points.length >= HISTORY_LIMIT ? '#facc15' : G.sub }}>
+                {points.length >= HISTORY_LIMIT
+                  ? `First ${HISTORY_LIMIT} points only — narrow the date range to see the rest`
+                  : `${points.length} points`}
+              </span>
             </div>
           )}
         </div>

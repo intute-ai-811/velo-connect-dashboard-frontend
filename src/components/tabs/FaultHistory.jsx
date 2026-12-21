@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import api from '../../api';
+import api, { toApiTime } from '../../api';
 import { useW } from '../../hooks';
 import { AlertTriangle, RefreshCw, ShieldCheck, Calendar, Clock, Activity } from 'lucide-react';
 
@@ -267,8 +267,8 @@ export default function FaultHistory({ vehicleId }) {
     setLoading(true); setSpinning(true);
     try {
       const params = { limit: LIMIT, offset: newOffset };
-      if (from) params.from = from;
-      if (to)   params.to   = to;
+      if (from) params.from = toApiTime(from);
+      if (to)   params.to   = toApiTime(to);
       const res = await api.get(`/api/vehicles/${encodeURIComponent(vehicleId)}/fault-events`, { params });
       setEvents(res.data.events ?? []);
       setTotal(res.data.total  ?? 0);
