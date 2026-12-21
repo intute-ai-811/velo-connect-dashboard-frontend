@@ -10,24 +10,35 @@ const r3 = v => Math.round(v * 1000) / 1000;
 const r6 = v => Math.round(v * 1e6) / 1e6;
 const INTERVAL_SECONDS = { '1 minute': 60, '5 minutes': 300, '15 minutes': 900, '1 hour': 3600, '1 day': 86400 };
 
-const speedAt = s => (s % 300 < 40 ? 0 : r1(24 + 12 * Math.sin((2 * Math.PI * s) / 120)));
-const faultAt = s => s % 1200 >= 600 && s % 1200 < 660;
-function socAt(s) {
-  const c = s % 12600;                       // 3 h drain + 30 min charge
-  return c < 10800 ? { soc: 92 - (74 * c) / 10800, charging: false } : { soc: 18 + (74 * (c - 10800)) / 1800, charging: true };
+/* A working day: drives 07:00–21:00 local time, parked and charged overnight. */
+const DAY_START = 7 * 3600, DAY_END = 21 * 3600, KMH_AVG = 18;
+const EPOCH_DAY = new Date(2026, 0, 1).getTime();
+function secOfDay(t) {
+  const d = new Date(t);
+  return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000;
 }
-function odoAt(t) {
+const operating = sd => sd >= DAY_START && sd < DAY_END;
+const speedAt = sd => (!operating(sd) || sd % 300 < 40 ? 0 : r1(24 + 12 * Math.sin((2 * Math.PI * sd) / 120)));
+const faultAt = sd => operating(sd) && sd % 3600 >= 1800 && sd % 3600 < 1860;   // 60 s at hh:30
+function socAt(sd) {
+  if (!operating(sd)) return { soc: 92, charging: false };
+  const c = (sd - DAY_START) % 18600;         // 5 h drain, then a 10-min battery swap
+  return c < 18000 ? { soc: 92 - (72 * c) / 18000, charging: false } : { soc: 20 + (72 * (c - 18000)) / 600, charging: true };
+}
+function odoAt(t, sd) {
   const d = new Date(t); d.setHours(0, 0, 0, 0);
-  return 12480 + ((t - d.getTime()) / 3_600_000) * 20;
+  const days = Math.max(0, Math.round((d.getTime() - EPOCH_DAY) / 86_400_000));
+  const today = Math.min(Math.max(sd - DAY_START, 0), DAY_END - DAY_START) / 3600;
+  return 12480 + (days * 14 + today) * KMH_AVG;
 }
 
 export function demoPacket(t = Date.now()) {
-  const s = t / 1000;
-  const speed = speedAt(s);
-  const { soc, charging } = socAt(s);
-  const fault = faultAt(s);
-  const ang = (2 * Math.PI * (s % 900)) / 900;
-  const motorTemp = fault ? 92 : r1(45 + 0.8 * speed + 10 * Math.sin(s / 600));
+  const sd = secOfDay(t);
+  const speed = speedAt(sd);
+  const { soc, charging } = socAt(sd);
+  const fault = faultAt(sd);
+  const ang = operating(sd) ? (2 * Math.PI * (sd % 900)) / 900 : 0;
+  const motorTemp = fault ? 92 : r1(45 + 0.8 * speed + 10 * Math.sin(sd / 600));
   const cell = 3.2 + 0.0045 * soc;
   return {
     recorded_at: new Date(t).toISOString(), is_live: true, status: 'live', age_seconds: 0,
@@ -38,7 +49,7 @@ export function demoPacket(t = Date.now()) {
       available_energy: Math.round(soc * 72), drive_current_limit: 120, regen_current_limit: 40,
     },
     motor: { controller_temp: r1(motorTemp - 8), motor_temp: motorTemp, rpm: Math.round(speed * 82), rms_current: r1(speed * 1.4), capacitor_voltage: r1(48 + soc * 0.06) },
-    general: { faults: fault ? ['MOTOR_OVER_TEMP'] : null, throttle: speed ? Math.round(30 + speed) : 0, brake: speed ? 0 : 100, speed, odometer: r1(odoAt(t)) },
+    general: { faults: fault ? ['MOTOR_OVER_TEMP'] : null, throttle: speed ? Math.round(30 + speed) : 0, brake: speed ? 0 : 100, speed, odometer: r1(odoAt(t, sd)) },
     location: { latitude: r6(CENTER[0] + 0.012 * Math.sin(ang)), longitude: r6(CENTER[1] + 0.016 * Math.cos(ang)) },
   };
 }
@@ -81,9 +92,10 @@ function location(from, to, limit) {
 
 function faultEvents(from, to, limit, offset) {
   const events = [];
-  for (let c = Math.floor(to / 1_200_000) * 1_200_000; c + 600_000 >= from; c -= 1_200_000) {
-    const a = c + 600_000, d = a + 60_000;
-    if (a > to || a < from) continue;
+  const top = new Date(to); top.setMinutes(0, 0, 0);
+  for (let h = top.getTime(); h + 1_800_000 >= from; h -= 3_600_000) {
+    const a = h + 1_800_000, d = a + 60_000;
+    if (a > to || a < from || !faultAt(secOfDay(a))) continue;
     const pa = demoPacket(a), active = d > to;
     events.push({
       fault_event_id: `demo-${a}`, fault_code: 'MOTOR_OVER_TEMP',

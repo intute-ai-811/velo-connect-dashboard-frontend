@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEMO_ID, isDemo, demoPacket, demoRow, demoResponse } from './demoVehicle';
 
-const T = Date.parse('2026-12-21T06:35:00Z'); // 5-min aligned, not on a fault boundary
+const T = new Date(2026, 11, 21, 12, 5).getTime(); // local 12:05, inside operating hours
 
 describe('demo vehicle', () => {
   it('identifies the demo id', () => {
@@ -16,13 +16,16 @@ describe('demo vehicle', () => {
     expect(p.battery.soc).toBeLessThanOrEqual(92);
     expect(Math.abs(p.location.latitude - 28.6315)).toBeLessThan(0.02);
   });
-  it('stops, then raises a fault once per 20-minute cycle', () => {
-    const cycle = Math.floor(T / 1_200_000) * 1_200_000;
-    expect(demoPacket(cycle + 610_000).general.faults).toEqual(['MOTOR_OVER_TEMP']);
-    expect(demoPacket(cycle + 610_000).motor.motor_temp).toBe(92);
-    expect(demoPacket(cycle + 700_000).general.faults).toBe(null);
-    const lap = Math.floor(T / 300_000) * 300_000;
-    expect(demoPacket(lap + 10_000).general.speed).toBe(0);
+  it('stops every 5 min, faults at hh:30, parks overnight', () => {
+    const at = (h, m, s = 0) => new Date(2026, 11, 21, h, m, s).getTime();
+    expect(demoPacket(at(12, 30, 10)).general.faults).toEqual(['MOTOR_OVER_TEMP']);
+    expect(demoPacket(at(12, 30, 10)).motor.motor_temp).toBe(92);
+    expect(demoPacket(at(12, 45)).general.faults).toBe(null);
+    expect(demoPacket(at(12, 5, 10)).general.speed).toBe(0);
+    expect(demoPacket(at(12, 7)).general.speed).toBeGreaterThan(0);
+    expect(demoPacket(at(23, 0)).general.speed).toBe(0);
+    expect(demoPacket(at(23, 30, 10)).general.faults).toBe(null);
+    expect(demoPacket(at(23, 0)).battery.soc).toBe(92);
   });
   it('row has fleet fields', () => {
     expect(demoRow(T)).toMatchObject({ vehicle_no: DEMO_ID, make: 'Demo', last_seen: new Date(T).toISOString() });
@@ -34,7 +37,7 @@ describe('demo vehicle', () => {
     expect(demoResponse(`${base}/analytics`, { from, interval: '5 minutes' }, T)).toHaveLength(12);
     expect(demoResponse(`${base}/location`, { from, limit: 50 }, T)).toHaveLength(50);
     const fe = demoResponse(`${base}/fault-events`, { from: new Date(T - 86_400_000).toISOString(), limit: 5 }, T);
-    expect(fe.total).toBe(72);
+    expect(fe.total).toBe(14);   // 07:30–20:30, one per operating hour
     expect(fe.events).toHaveLength(5);
     expect(Date.parse(fe.events[0].activated_at)).toBeGreaterThan(Date.parse(fe.events[1].activated_at));
     expect(demoResponse(`${base}/faults`, {}, T)).toEqual([]);

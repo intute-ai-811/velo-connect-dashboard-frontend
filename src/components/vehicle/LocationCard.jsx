@@ -6,6 +6,7 @@ import useFetch from '../../ui/useFetch';
 import { COLORS } from '../../ui/status';
 import { startOfTodayIso } from '../../ui/format';
 import { vehiclePoint } from '../fleet/geo';
+import { TILE_URL, TILE_ATTRIBUTION } from '../../ui/mapTiles';
 
 const INDIA = [20.59, 78.96];
 
@@ -36,7 +37,7 @@ export default function LocationCard({ vehicleId, packet, className }) {
       </div>
     }>
       <MapContainer className="mini-map" center={stablePos ?? INDIA} zoom={stablePos ? 15 : 4} scrollWheelZoom={false}>
-        <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" attribution='&copy; <a href="https://carto.com/">CARTO</a>' />
+        <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
         <Follow pos={stablePos} route={route} />
         {route?.length > 1 && <Polyline positions={route} pathOptions={{ color: COLORS.accent, weight: 3, opacity: 0.85 }} />}
         {stablePos && <CircleMarker center={stablePos} radius={8} pathOptions={{ color: '#fff', weight: 2, fillColor: COLORS.accent, fillOpacity: 1 }} />}

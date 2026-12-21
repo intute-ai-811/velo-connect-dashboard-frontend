@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from '
 import L from 'leaflet';
 import { Radio, History, RefreshCw, Wifi, WifiOff, MapPin, Navigation } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
+import { TILE_URL, TILE_ATTRIBUTION } from '../../ui/mapTiles';
 
 /* ── THEME ── */
 const G = {
@@ -282,8 +283,8 @@ export default function MapView({ vehicleId }) {
         ) : (
           <MapContainer key={mapKey} center={center} zoom={14} style={{ height: '100%', width: '100%' }}>
             <TileLayer
-              url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-              attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+              url={TILE_URL}
+              attribution={TILE_ATTRIBUTION}
             />
 
             {mode === 'live' && (
