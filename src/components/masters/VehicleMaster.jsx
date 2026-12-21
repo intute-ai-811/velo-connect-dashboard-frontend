@@ -62,7 +62,7 @@ export default function VehicleMaster({ user, onLogout }) {
   return (
     <AppShell user={user} onLogout={onLogout}>
 
-      <main style={{ position:'relative', zIndex:1, flex:1, maxWidth:1150, width:'100%', margin:'0 auto', padding:'32px 20px' }}>
+      <div style={{ position:'relative', zIndex:1, flex:1, maxWidth:1150, width:'100%', margin:'0 auto', padding:'32px 20px' }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:32 }}>
           <div>
             <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:4 }}>
@@ -124,7 +124,7 @@ export default function VehicleMaster({ user, onLogout }) {
             </table>
           </div>
         </div>
-      </main>
+      </div>
 
 
       <Modal open={modal!==null} title={modal==='create'?'Add Vehicle':'Edit Vehicle'} onClose={()=>setModal(null)} onSave={handleSave} saving={saving} error={error}>
