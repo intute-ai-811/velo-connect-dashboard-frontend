@@ -285,7 +285,7 @@ export default function LoginModal({ onLogin }) {
     setError(''); setLoading(true);
     try {
       const res = await api.post('/api/auth/login', { email, password });
-      onLogin({ ...res.data.user, token: res.data.token });
+      onLogin(res.data.user);
     } catch (err) {
       setError(err.response?.data?.error || 'Invalid credentials. Please try again.');
     } finally { setLoading(false); }

@@ -1,6 +1,6 @@
-import { useState, Component } from 'react';
+import { useState, useEffect, Component } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { setAuthToken } from './api';
+import api, { refreshAccessToken } from './api';
 import LoginModal from './components/LoginModal';
 import AdminDashboard from './components/AdminDashboard';
 import CustomerDashboard from './components/CustomerDashboard';
@@ -29,6 +29,7 @@ class ErrorBoundary extends Component {
     if (!this.state.error) return this.props.children;
 
     const msg   = this.state.error?.message || String(this.state.error);
+    const isDev = import.meta.env.DEV;
 
     return (
       <div style={{
@@ -48,15 +49,15 @@ class ErrorBoundary extends Component {
           <p style={{ margin: '0 0 20px', fontSize: 13, color: 'rgba(252,165,165,0.55)', lineHeight: 1.5 }}>
             An unexpected error occurred. Please refresh the page or contact support if the problem persists.
           </p>
-          {/* Show error detail in all environments so it can be diagnosed */}
-          <pre style={{
+          {/* Error detail only in development — production shows the generic message */}
+          {isDev && <pre style={{
             margin: '0 0 20px', padding: '12px 14px', borderRadius: 10, textAlign: 'left',
             background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(239,68,68,0.18)',
             fontSize: 11, color: 'rgba(252,165,165,0.65)', whiteSpace: 'pre-wrap', wordBreak: 'break-all',
             maxHeight: 160, overflowY: 'auto', fontFamily: 'monospace',
           }}>
             {msg}
-          </pre>
+          </pre>}
           <button
             onClick={() => window.location.reload()}
             style={{
@@ -84,32 +85,56 @@ function ProtectedLayout({ user, allowedRoles, children }) {
 }
 
 export default function App() {
+  // Only the user profile is kept in localStorage (for instant UI on reload).
+  // The session itself is in HttpOnly cookies the page cannot read.
   const [user, setUser] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('user'));
-      // Set Authorization header synchronously — must happen before any child useEffect fires
-      if (saved?.token) {
-        setAuthToken(saved.token);
-      }
-      return saved;
+      return saved?.token ? null : saved; // pre-cookie sessions: force a fresh login
     } catch {
       return null;
     }
   });
 
+  function clearSession() {
+    localStorage.removeItem('user');
+    localStorage.removeItem('selectedVehicle');
+    setUser(null);
+  }
+
   function handleLogin(userData) {
-    if (userData?.token) {
-      setAuthToken(userData.token);
-    }
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
   }
 
   function handleLogout() {
-    localStorage.clear();
-    setUser(null);
-    setAuthToken(null);
+    api.post('/api/auth/logout').catch(() => { /* cookies cleared server-side when reachable */ });
+    clearSession();
   }
+
+  // Confirm the cookie session on load (the 401 interceptor refreshes it if needed).
+  useEffect(() => {
+    if (!user) return;
+    api.get('/api/auth/me').catch(() => { /* interceptor signals logout on a dead session */ });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Session ended somewhere (refresh failed in the interceptor or a stream).
+  useEffect(() => {
+    window.addEventListener('auth:logout', clearSession);
+    return () => window.removeEventListener('auth:logout', clearSession);
+  }, []);
+
+  // Renew the 15-minute access cookie before it expires, so a page that only
+  // has a live stream open never rides the token to expiry.
+  useEffect(() => {
+    if (!user) return;
+    const t = setInterval(() => {
+      refreshAccessToken().catch(e => {
+        if (e.response?.status === 401) clearSession();
+      });
+    }, 12 * 60_000);
+    return () => clearInterval(t);
+  }, [user]);
 
   return (
     <ErrorBoundary>
