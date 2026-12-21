@@ -31,42 +31,14 @@ class ErrorBoundary extends Component {
     const isDev = import.meta.env.DEV;
 
     return (
-      <div style={{
-        minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: '#010408', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-        padding: '16px',
-      }}>
-        <div style={{
-          maxWidth: 520, width: '100%',
-          background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.22)',
-          borderRadius: 16, padding: '32px 28px', textAlign: 'center',
-        }}>
-          <div style={{ fontSize: 32, marginBottom: 12 }}>⚠️</div>
-          <h2 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 700, color: 'rgba(252,165,165,0.9)' }}>
-            Something went wrong
-          </h2>
-          <p style={{ margin: '0 0 20px', fontSize: 13, color: 'rgba(252,165,165,0.55)', lineHeight: 1.5 }}>
-            An unexpected error occurred. Please refresh the page or contact support if the problem persists.
+      <div className="center" style={{ minHeight: '100vh' }}>
+        <div className="glass" style={{ maxWidth: 520, width: '100%', padding: '32px 28px', textAlign: 'center' }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 800, color: 'var(--bad)' }}>Something went wrong</h2>
+          <p className="sub" style={{ margin: '0 0 20px', fontSize: 13, lineHeight: 1.5 }}>
+            An unexpected error occurred. Please reload the page or contact support if the problem persists.
           </p>
-          {/* Error detail only in development — production shows the generic message */}
-          {isDev && <pre style={{
-            margin: '0 0 20px', padding: '12px 14px', borderRadius: 10, textAlign: 'left',
-            background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(239,68,68,0.18)',
-            fontSize: 11, color: 'rgba(252,165,165,0.65)', whiteSpace: 'pre-wrap', wordBreak: 'break-all',
-            maxHeight: 160, overflowY: 'auto', fontFamily: 'monospace',
-          }}>
-            {msg}
-          </pre>}
-          <button
-            onClick={() => window.location.reload()}
-            style={{
-              padding: '10px 24px', borderRadius: 10, border: 'none',
-              background: 'linear-gradient(135deg,#1e3a8a,#2563eb,#0ea5e9)',
-              color: 'white', fontSize: 13, fontWeight: 600, cursor: 'pointer',
-            }}
-          >
-            Reload page
-          </button>
+          {isDev && <pre style={{ margin: '0 0 20px', padding: '12px 14px', borderRadius: 10, textAlign: 'left', background: 'rgba(0,0,0,.35)', fontSize: 11, color: 'var(--bad)', whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxHeight: 160, overflowY: 'auto' }}>{msg}</pre>}
+          <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>Reload page</button>
         </div>
       </div>
     );
