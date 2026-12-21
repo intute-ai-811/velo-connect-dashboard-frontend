@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import api from '../../api';
+import api, { fetchAllPages } from '../../api';
 import { Plus, Pencil, Trash2, Truck, AlertCircle } from 'lucide-react';
 import Header from '../Header';
 import FooterFixed from '../Footer';
@@ -30,7 +30,7 @@ export default function VehicleMaster({ user, onLogout }) {
   async function load() {
     setLoading(true);
     setLoadError('');
-    try { const [vR,cR] = await Promise.all([api.get('/api/admin/vehicles'),api.get('/api/admin/customers')]); setVehicles(vR.data?.data ?? []); setCustomers(cR.data?.data ?? []); }
+    try { const [v,c] = await Promise.all([fetchAllPages('/api/admin/vehicles'),fetchAllPages('/api/admin/customers')]); setVehicles(v); setCustomers(c); }
     catch (e) {
       if (e.response?.status === 401) { onLogout(); return; }
       setLoadError(e.response?.data?.error || 'Could not load vehicles.');

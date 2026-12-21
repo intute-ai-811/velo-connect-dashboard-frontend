@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { RefreshCcw, Search, Loader2, AlertCircle, Activity, Wifi, WifiOff, Clock } from 'lucide-react';
-import api from '../api';
+import { fetchAllPages } from '../api';
 import { useW, statusOf } from '../hooks';
 import Header from './Header';
 import FooterFixed from './Footer';
@@ -129,14 +129,7 @@ export default function AdminDashboard({ user, onLogout }) {
     if (showLoading || !hasLoadedRef.current) setLoading(true);
     console.log('[AdminDashboard] load() called, showLoading=', showLoading);
     try {
-      const r = await api.get('/api/vehicles/admin-summary');
-      console.log('[AdminDashboard] API /admin-summary status=', r.status, 'data shape=', {
-        isArray:      Array.isArray(r.data),
-        hasDataProp:  !!r.data?.data,
-        dataLength:   Array.isArray(r.data?.data) ? r.data.data.length : Array.isArray(r.data) ? r.data.length : 'N/A',
-        keys:         r.data && typeof r.data === 'object' ? Object.keys(r.data) : typeof r.data,
-      });
-      const list = Array.isArray(r.data?.data) ? r.data.data : Array.isArray(r.data) ? r.data : [];
+      const list = await fetchAllPages('/api/vehicles/admin-summary');
       console.log('[AdminDashboard] setVehicles with', list.length, 'items');
       setVehicles(list);
       hasLoadedRef.current = true;

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import api from '../api';
+import { fetchAllPages } from '../api';
 import { useW } from '../hooks';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Radio, BarChart2, AlertTriangle, MapPin, Hash } from 'lucide-react';
@@ -36,8 +36,7 @@ export default function VehicleDetails({ user, onLogout }) {
     if (vehicle?.vehicle_no === id) return;
     let dead = false;
     const url = user?.role === 'admin' ? '/api/vehicles/admin-summary' : '/api/vehicles/my';
-    api.get(url).then(r => {
-      const list = Array.isArray(r.data?.data) ? r.data.data : Array.isArray(r.data) ? r.data : [];
+    fetchAllPages(url).then(list => {
       const v = list.find(x => x.vehicle_no === id);
       if (!dead) {
         setVehicle(v || null);

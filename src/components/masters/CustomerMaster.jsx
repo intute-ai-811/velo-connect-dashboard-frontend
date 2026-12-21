@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import api from '../../api';
+import api, { fetchAllPages } from '../../api';
 import { Plus, Pencil, Trash2, X, Check, Loader2, AlertCircle, Users } from 'lucide-react';
 import Header from '../Header';
 import FooterFixed from '../Footer';
@@ -31,7 +31,7 @@ export default function CustomerMaster({ user, onLogout }) {
   async function load() {
     setLoading(true);
     setLoadError('');
-    try { const r = await api.get('/api/admin/customers'); setCustomers(r.data?.data ?? []); }
+    try { setCustomers(await fetchAllPages('/api/admin/customers')); }
     catch (e) {
       if (e.response?.status === 401) { onLogout(); return; }
       setLoadError(e.response?.data?.error || 'Could not load customers.');

@@ -1,7 +1,7 @@
 // Fix #1: All imports moved to the top before any function definitions
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../api';
+import { fetchAllPages } from '../api';
 import { useW, statusOf } from '../hooks';
 import { RefreshCcw, Search, Loader2, AlertCircle } from 'lucide-react';
 import Header from './Header';
@@ -80,14 +80,7 @@ export default function CustomerDashboard({ user, onLogout }) {
     setLoading(true);
     console.log('[CustomerDashboard] load() called');
     try {
-      const r = await api.get('/api/vehicles/my');
-      console.log('[CustomerDashboard] API /my status=', r.status, 'data shape=', {
-        isArray:     Array.isArray(r.data),
-        hasDataProp: !!r.data?.data,
-        dataLength:  Array.isArray(r.data?.data) ? r.data.data.length : Array.isArray(r.data) ? r.data.length : 'N/A',
-        keys:        r.data && typeof r.data === 'object' ? Object.keys(r.data) : typeof r.data,
-      });
-      const list = Array.isArray(r.data?.data) ? r.data.data : Array.isArray(r.data) ? r.data : [];
+      const list = await fetchAllPages('/api/vehicles/my');
       console.log('[CustomerDashboard] setVehicles with', list.length, 'items');
       setVehicles(list);
     } catch (e) {
