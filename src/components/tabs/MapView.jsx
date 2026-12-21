@@ -263,7 +263,7 @@ export default function MapView({ vehicleId }) {
       )}
 
       {/* ── MAP ── */}
-      <div style={{ borderRadius: 18, overflow: 'hidden', border: `1px solid ${G.border}`, height: sm ? 420 : 560, position: 'relative', boxShadow: '0 8px 40px rgba(0,0,0,0.5)' }}>
+      <div style={{ borderRadius: 18, overflow: 'hidden', border: `1px solid ${G.border}`, height: sm ? 420 : 560, position: 'relative', isolation: 'isolate', boxShadow: '0 8px 40px rgba(0,0,0,0.5)' }}>
 
         {mode === 'live' && !livePos && !liveTrail.length ? (
           <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(10,16,30,0.95)', gap: 14 }}>
