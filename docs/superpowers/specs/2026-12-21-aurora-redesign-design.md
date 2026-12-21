@@ -162,3 +162,15 @@ All cards use the existing `useVehicleStream` / `useLiveStatus` hooks. There are
 - Energy/efficiency metrics.
 - Trip detection.
 - Changes to the mobile app.
+
+## Addendum: demo vehicle
+
+One simulated vehicle, `DEMO-3W-001`, is shown to admins for showcases.
+
+- It drives a loop near Connaught Place, Delhi.
+- Its battery drains and charges, its speed and stops vary, and its motor temperature follows speed.
+- A motor over-temperature fault appears for 60 s every 20 min.
+- It is generated entirely in the browser:
+  - an axios adapter answers its `/live`, `/analytics`, `/location`, `/fault-events` and `/faults` requests;
+  - `useVehicleStream` emits a packet every second.
+- It needs no backend or database changes. It is on by default and turned off with `VITE_DEMO_VEHICLE=false`.

@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
 
+  test: { environment: 'node', include: ['src/**/*.test.js'] },
+
   // Drop console.* and debugger in production via esbuild (built-in, no extra install)
   esbuild: {
     drop: mode === 'production' ? ['console', 'debugger'] : [],

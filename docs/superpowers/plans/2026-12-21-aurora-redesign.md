@@ -2216,3 +2216,249 @@ Run `npm run dev` against a reachable backend, or check only the visuals if none
 - **Logout** returns to the login page.
 
 Report anything that is broken. Do not push or merge without the user's go-ahead.
+
+---
+
+## Task 18 (FE): demo vehicle with simulated telemetry (run after Task 13, before Task 14)
+
+**Goal:** one demo vehicle, `DEMO-3W-001`, appears in the admin fleet list. It drives a loop around Connaught Place, Delhi, with realistic mock data, for showcases and presentations.
+
+**How it works:**
+- Everything is client-side, so there are no backend or database changes and no API calls for the demo.
+- It is on by default. Setting `VITE_DEMO_VEHICLE=false` hides it.
+- Customers never see it in their list.
+
+**Files:**
+- Create: `src/demo/demoVehicle.js`, `src/demo/demoVehicle.test.js`
+- Modify: `src/api.js`, `src/hooks.js`, `src/components/fleet/useFleet.js`, `src/components/fleet/FleetDashboard.jsx`, `src/components/VehicleDetails.jsx`, `src/components/vehicle/VehicleHero.jsx`, `.env.example`, `README.md`
+
+**Simulation:** it is a pure function of the time, so every tab, chart and reload agrees.
+- **Lap:** one 15-minute loop of an ellipse.
+- **Speed:** stops for 40 s every 5 min, otherwise 12–36 km/h.
+- **Battery:** drains from 92% to 18% over 3 h, then charges back over 30 min.
+- **Motor temperature:** follows speed.
+- **Fault:** a `MOTOR_OVER_TEMP` fault is active for 60 s in every 20-minute cycle; the motor reads 92 °C during it.
+- **Odometer:** 12,480 km plus 20 km for every hour since local midnight.
+
+- [ ] **Step 1: write the failing test** in `src/demo/demoVehicle.test.js`
+
+```js
+import { describe, it, expect } from 'vitest';
+import { DEMO_ID, isDemo, demoPacket, demoRow, demoResponse } from './demoVehicle';
+
+const T = Date.parse('2026-12-21T06:35:00Z'); // 5-min aligned, not on a fault boundary
+
+describe('demo vehicle', () => {
+  it('identifies the demo id', () => {
+    expect(isDemo(DEMO_ID)).toBe(true);
+    expect(isDemo('KA01')).toBe(false);
+  });
+  it('packets are deterministic and complete', () => {
+    const p = demoPacket(T);
+    expect(demoPacket(T)).toEqual(p);
+    expect(Object.keys(p)).toEqual(expect.arrayContaining(['recorded_at', 'battery', 'motor', 'general', 'location']));
+    expect(p.battery.soc).toBeGreaterThanOrEqual(18);
+    expect(p.battery.soc).toBeLessThanOrEqual(92);
+    expect(Math.abs(p.location.latitude - 28.6315)).toBeLessThan(0.02);
+  });
+  it('stops, then raises a fault once per 20-minute cycle', () => {
+    const cycle = Math.floor(T / 1_200_000) * 1_200_000;
+    expect(demoPacket(cycle + 610_000).general.faults).toEqual(['MOTOR_OVER_TEMP']);
+    expect(demoPacket(cycle + 610_000).motor.motor_temp).toBe(92);
+    expect(demoPacket(cycle + 700_000).general.faults).toBe(null);
+    const lap = Math.floor(T / 300_000) * 300_000;
+    expect(demoPacket(lap + 10_000).general.speed).toBe(0);
+  });
+  it('row has fleet fields', () => {
+    expect(demoRow(T)).toMatchObject({ vehicle_no: DEMO_ID, make: 'Demo', last_seen: new Date(T).toISOString() });
+  });
+  it('answers the vehicle API', () => {
+    const base = `/api/vehicles/${DEMO_ID}`;
+    expect(demoResponse(`${base}/live`, {}, T).recorded_at).toBe(new Date(T).toISOString());
+    const from = new Date(T - 3_600_000).toISOString();
+    expect(demoResponse(`${base}/analytics`, { from, interval: '5 minutes' }, T)).toHaveLength(12);
+    expect(demoResponse(`${base}/location`, { from, limit: 50 }, T)).toHaveLength(50);
+    const fe = demoResponse(`${base}/fault-events`, { from: new Date(T - 86_400_000).toISOString(), limit: 5 }, T);
+    expect(fe.total).toBe(72);
+    expect(fe.events).toHaveLength(5);
+    expect(Date.parse(fe.events[0].activated_at)).toBeGreaterThan(Date.parse(fe.events[1].activated_at));
+    expect(demoResponse(`${base}/faults`, {}, T)).toEqual([]);
+    expect(demoResponse(`${base}/unknown`, {}, T)).toBe(null);
+  });
+});
+```
+
+- [ ] **Step 2: check that it fails.** Run `npm test`.
+
+- [ ] **Step 3: implement `src/demo/demoVehicle.js`**
+
+```js
+/* One simulated vehicle for showcases. Pure functions of time, so every
+   screen (hero, Overview, detail tabs) agrees. Disable with VITE_DEMO_VEHICLE=false. */
+export const DEMO_ID = 'DEMO-3W-001';
+export const DEMO_ENABLED = import.meta.env.VITE_DEMO_VEHICLE !== 'false';
+export const isDemo = id => id === DEMO_ID;
+
+const CENTER = [28.6315, 77.2167];           // Connaught Place, New Delhi
+const r1 = v => Math.round(v * 10) / 10;
+const r3 = v => Math.round(v * 1000) / 1000;
+const r6 = v => Math.round(v * 1e6) / 1e6;
+const INTERVAL_SECONDS = { '1 minute': 60, '5 minutes': 300, '15 minutes': 900, '1 hour': 3600, '1 day': 86400 };
+
+const speedAt = s => (s % 300 < 40 ? 0 : r1(24 + 12 * Math.sin((2 * Math.PI * s) / 120)));
+const faultAt = s => s % 1200 >= 600 && s % 1200 < 660;
+function socAt(s) {
+  const c = s % 12600;                       // 3 h drain + 30 min charge
+  return c < 10800 ? { soc: 92 - (74 * c) / 10800, charging: false } : { soc: 18 + (74 * (c - 10800)) / 1800, charging: true };
+}
+function odoAt(t) {
+  const d = new Date(t); d.setHours(0, 0, 0, 0);
+  return 12480 + ((t - d.getTime()) / 3_600_000) * 20;
+}
+
+export function demoPacket(t = Date.now()) {
+  const s = t / 1000;
+  const speed = speedAt(s);
+  const { soc, charging } = socAt(s);
+  const fault = faultAt(s);
+  const ang = (2 * Math.PI * (s % 900)) / 900;
+  const motorTemp = fault ? 92 : r1(45 + 0.8 * speed + 10 * Math.sin(s / 600));
+  const cell = 3.2 + 0.0045 * soc;
+  return {
+    recorded_at: new Date(t).toISOString(), is_live: true, status: 'live', age_seconds: 0,
+    battery: {
+      soc: r1(soc), current: charging ? 15 : speed ? r1(-(8 + speed * 0.6)) : -0.5,
+      max_cell_voltage: r3(cell + 0.009), min_cell_voltage: r3(cell - 0.009),
+      max_cell_temp: r1(31 + speed / 12), min_cell_temp: r1(29 + speed / 14),
+      available_energy: Math.round(soc * 72), drive_current_limit: 120, regen_current_limit: 40,
+    },
+    motor: { controller_temp: r1(motorTemp - 8), motor_temp: motorTemp, rpm: Math.round(speed * 82), rms_current: r1(speed * 1.4), capacitor_voltage: r1(48 + soc * 0.06) },
+    general: { faults: fault ? ['MOTOR_OVER_TEMP'] : null, throttle: speed ? Math.round(30 + speed) : 0, brake: speed ? 0 : 100, speed, odometer: r1(odoAt(t)) },
+    location: { latitude: r6(CENTER[0] + 0.012 * Math.sin(ang)), longitude: r6(CENTER[1] + 0.016 * Math.cos(ang)) },
+  };
+}
+
+export function demoRow(t = Date.now()) {
+  const p = demoPacket(t);
+  return {
+    vehicle_no: DEMO_ID, make: 'Demo', model: 'E-Rickshaw (simulated)', company_name: 'Demo fleet', date_of_deployment: null,
+    last_seen: p.recorded_at, soc: p.battery.soc, speed: p.general.speed, faults: p.general.faults,
+    latitude: p.location.latitude, longitude: p.location.longitude, is_live: true, status: 'live', age_seconds: 0,
+  };
+}
+
+function analytics(from, to, interval) {
+  const step = (INTERVAL_SECONDS[interval] || 300) * 1000;
+  const rows = [];
+  for (let b = Math.floor(from / step) * step; b < to && rows.length < 2000; b += step) {
+    const p = demoPacket(Math.min(b + step / 2, to));
+    rows.push({
+      time_bucket: new Date(b).toISOString(), soc: p.battery.soc, battery_current: p.battery.current,
+      max_cell_voltage: p.battery.max_cell_voltage, min_cell_voltage: p.battery.min_cell_voltage,
+      max_cell_temp: p.battery.max_cell_temp, min_cell_temp: p.battery.min_cell_temp,
+      controller_temp: p.motor.controller_temp, motor_temp: p.motor.motor_temp, motor_rpm: p.motor.rpm,
+      rms_current: p.motor.rms_current, speed: p.general.speed, odometer: p.general.odometer,
+    });
+  }
+  return rows;
+}
+
+function location(from, to, limit) {
+  const n = Math.min(Math.max(parseInt(limit, 10) || 500, 1), 5000);
+  const start = Math.max(from, to - (n - 1) * 10_000);
+  const out = [];
+  for (let t = start; t <= to && out.length < n; t += 10_000) {
+    const p = demoPacket(t);
+    out.push({ recorded_at: p.recorded_at, latitude: p.location.latitude, longitude: p.location.longitude, speed: p.general.speed });
+  }
+  return out;
+}
+
+function faultEvents(from, to, limit, offset) {
+  const events = [];
+  for (let c = Math.floor(to / 1_200_000) * 1_200_000; c + 600_000 >= from; c -= 1_200_000) {
+    const a = c + 600_000, d = a + 60_000;
+    if (a > to || a < from) continue;
+    const pa = demoPacket(a), active = d > to;
+    events.push({
+      fault_event_id: `demo-${a}`, fault_code: 'MOTOR_OVER_TEMP',
+      activated_at: new Date(a).toISOString(), deactivated_at: active ? null : new Date(d).toISOString(),
+      duration_seconds: active ? null : 60, is_active: active,
+      speed_at_activation: pa.general.speed, soc_at_activation: pa.battery.soc,
+      speed_at_deactivation: active ? null : demoPacket(d).general.speed, soc_at_deactivation: active ? null : demoPacket(d).battery.soc,
+    });
+  }
+  const lim = Math.min(Math.max(parseInt(limit, 10) || 100, 1), 500), off = Math.max(parseInt(offset, 10) || 0, 0);
+  return { events: events.slice(off, off + lim), total: events.length, limit: lim, offset: off };
+}
+
+/* Response body for a GET on /api/vehicles/DEMO-3W-001/<kind>, or null if unknown. */
+export function demoResponse(url, params = {}, now = Date.now()) {
+  const kind = url.match(/\/api\/vehicles\/[^/]+\/([a-z-]+)/)?.[1];
+  const to = params.to ? Date.parse(params.to) : now;
+  const fromOr = ms => (params.from ? Date.parse(params.from) : to - ms);
+  switch (kind) {
+    case 'live': return demoPacket(now);
+    case 'analytics': return analytics(fromOr(86_400_000), to, params.interval);
+    case 'location': return location(fromOr(86_400_000), to, params.limit);
+    case 'fault-events': return faultEvents(fromOr(30 * 86_400_000), to, params.limit, params.offset);
+    case 'faults': return [];
+    default: return null;
+  }
+}
+
+export const isDemoUrl = url => typeof url === 'string' && url.includes(`/api/vehicles/${DEMO_ID}/`);
+
+/* axios adapter: answers demo URLs locally, never touching the network. */
+export async function demoAdapter(config) {
+  const data = demoResponse(config.url, config.params || {});
+  if (data === null) {
+    const err = new Error('Not found');
+    err.response = { status: 404, data: { error: 'Not found' } };
+    throw err;
+  }
+  return { data, status: 200, statusText: 'OK', headers: {}, config, request: {} };
+}
+```
+
+  The fault-events test expects 72 events: 24 h ÷ 20 min = 72 cycles, each with one activation inside the window. If an edge cycle makes it 71 or 73, fix the loop bounds, not the expectation, so that exactly one event per whole cycle in `[from, to]` is counted.
+
+- [ ] **Step 4: wire it in**
+  - **`src/api.js`:** import `{ DEMO_ENABLED, isDemoUrl, demoAdapter }` from `./demo/demoVehicle`. Register this request interceptor **before** the existing response interceptor:
+
+    ```js
+    api.interceptors.request.use(config => {
+      if (DEMO_ENABLED && isDemoUrl(config.url)) config.adapter = demoAdapter;
+      return config;
+    });
+    ```
+
+  - **`src/hooks.js`, `useVehicleStream`:** import `{ DEMO_ENABLED, isDemo, demoPacket }` from `./demo/demoVehicle`. Inside the effect, right after `const emit = …`, add:
+
+    ```js
+    if (DEMO_ENABLED && isDemo(vehicleId)) {
+      setConnected(true);
+      emit(demoPacket());
+      const tick = setInterval(() => emit(demoPacket()), 1_000);
+      return () => { dead = true; clearInterval(tick); setConnected(false); };
+    }
+    ```
+
+  - **`src/components/fleet/useFleet.js`:**
+    - Change the signature to `useFleet(endpoint, onLogout, includeDemo = false)`.
+    - After `const list = await fetchAllPages(endpoint);`, use `setVehicles(includeDemo && DEMO_ENABLED ? [demoRow(), ...list] : list);`.
+    - Add `includeDemo` to the `useCallback` deps.
+    - Import `{ DEMO_ENABLED, demoRow }` from `../../demo/demoVehicle`.
+  - **`FleetDashboard.jsx`:** pass `isAdmin` as the third argument to `useFleet`.
+  - **`VehicleDetails.jsx`:**
+    - Import `{ isDemo, demoRow, DEMO_ENABLED }`.
+    - In the `useState` initialiser for `vehicle`, return `demoRow()` first when `DEMO_ENABLED && isDemo(id)`.
+    - In the lookup effect, early-return when `vehicle?.vehicle_no === id || (DEMO_ENABLED && isDemo(id))`. If the id is the demo but `vehicle` is for another id, `setVehicle(demoRow())` before returning.
+  - **`VehicleHero.jsx`:** after the live tag, add `{isDemo(id) && <span className="tag" style={{ color: COLORS.accent }}>Demo · simulated data</span>}`, importing `isDemo`.
+  - **`.env.example`:** add `# Set to false to hide the simulated demo vehicle (DEMO-3W-001)` and `VITE_DEMO_VEHICLE=true`.
+  - **README:** add one line under "Design system" describing the demo vehicle and the flag.
+
+- [ ] **Step 5: verify and commit**
+  - `npm run lint && npm test && npm run build` should all pass.
+  - Commit: `git add -A && git commit -m "Add simulated demo vehicle DEMO-3W-001 for showcases"`.
+  - Manual check: as an admin, DEMO-3W-001 sits first in the table, on the map and (every 20 min) in Needs attention. Its page shows a moving hero, live sparklines, the route, a fault timeline, a Today card and all detail tabs, with no network calls to `/api/vehicles/DEMO-3W-001/*` in DevTools.
