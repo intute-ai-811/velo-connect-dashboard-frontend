@@ -20,7 +20,7 @@ const FILTERS = [['all', 'All'], ['online', 'Online'], ['idle', 'Idle'], ['offli
 export default function FleetDashboard({ user, onLogout, mode }) {
   const isAdmin = mode === 'admin';
   const navigate = useNavigate();
-  const { vehicles: raw, loading, error, refresh } = useFleet(isAdmin ? '/api/vehicles/admin-summary' : '/api/vehicles/my', onLogout);
+  const { vehicles: raw, loading, error, refresh } = useFleet(isAdmin ? '/api/vehicles/admin-summary' : '/api/vehicles/my', onLogout, isAdmin);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(1);

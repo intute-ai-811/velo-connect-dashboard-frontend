@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { DEMO_ENABLED, isDemo, demoPacket } from './demo/demoVehicle';
 import api, { apiUrl, refreshAccessToken, signalLogout } from './api';
 
 /* Viewport width — re-renders only when the width changes. */
@@ -49,6 +50,12 @@ export function useVehicleStream(vehicleId, onData, enabled = true) {
     let retryMs = 1_000;
     const id = encodeURIComponent(vehicleId);
     const emit = d => { if (!dead && d) onDataRef.current(d); };
+    if (DEMO_ENABLED && isDemo(vehicleId)) {
+      setConnected(true);
+      emit(demoPacket());
+      const tick = setInterval(() => emit(demoPacket()), 1_000);
+      return () => { dead = true; clearInterval(tick); setConnected(false); };
+    }
 
     const snap = () => api.get(`/api/vehicles/${id}/live`).then(r => emit(r.data)).catch(() => { /* next tick */ });
     snap();

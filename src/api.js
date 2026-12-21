@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { DEMO_ENABLED, isDemoUrl, demoAdapter } from './demo/demoVehicle';
 
 const rawBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
 const baseURL = rawBaseUrl || undefined;
@@ -67,6 +68,11 @@ export function logoutSession() {
       try { localStorage.removeItem(AUTH_REFRESHED_AT); } catch { /* storage unavailable */ }
     });
 }
+
+api.interceptors.request.use(config => {
+  if (DEMO_ENABLED && isDemoUrl(config.url)) config.adapter = demoAdapter;
+  return config;
+});
 
 const NO_REFRESH = ['/api/auth/login', '/api/auth/token/refresh', '/api/auth/logout'];
 

@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { COLORS, socLevel, faultList, toNum } from '../../ui/status';
 import { fmt, fmtAgo } from '../../ui/format';
+import { isDemo } from '../../demo/demoVehicle';
 
 const Vehicle3D = lazy(() => import('../vehicle3d/Vehicle3D'));
 
@@ -22,6 +23,7 @@ export default function VehicleHero({ id, vehicle, packet, live, onBack, show3D 
             <span className="tag" style={{ color: live ? COLORS.ok : COLORS.off, fontWeight: 700 }}>
               {live ? `● Live · ${fmtAgo(lastSeen)}` : `Offline · last seen ${fmtAgo(lastSeen)}`}
             </span>
+            {isDemo(id) && <span className="tag" style={{ color: COLORS.accent }}>Demo · simulated data</span>}
             {vehicle?.company_name && <span className="tag">{vehicle.company_name}</span>}
             {model && <span className="tag">{model}</span>}
           </div>

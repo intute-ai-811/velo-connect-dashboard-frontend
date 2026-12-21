@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { LayoutGrid, Radio, BarChart2, MapPin, AlertTriangle } from 'lucide-react';
 import { fetchAllPages } from '../api';
+import { isDemo, demoRow, DEMO_ENABLED } from '../demo/demoVehicle';
 import { useW, useVehicleStream, useLiveStatus } from '../hooks';
 import AppShell from '../ui/AppShell';
 import Tabs from '../ui/Tabs';
@@ -36,12 +37,17 @@ export default function VehicleDetails({ user, onLogout }) {
   /* Use the vehicle cached by the dashboard click; on a direct link (or a stale
      cache for another vehicle) look it up from the user's vehicle list instead. */
   const [vehicle, setVehicle] = useState(() => {
+    if (DEMO_ENABLED && isDemo(id)) return demoRow();
     try {
       const v = JSON.parse(localStorage.getItem('selectedVehicle'));
       return v?.vehicle_no === id ? v : null;
     } catch { return null; }
   });
   useEffect(() => {
+    if (DEMO_ENABLED && isDemo(id)) {
+      if (vehicle?.vehicle_no !== id) setVehicle(demoRow());
+      return;
+    }
     if (vehicle?.vehicle_no === id) return;
     let dead = false;
     const url = isAdmin ? '/api/vehicles/admin-summary' : '/api/vehicles/my';

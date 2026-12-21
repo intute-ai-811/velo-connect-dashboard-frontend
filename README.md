@@ -68,6 +68,10 @@ Roles:
 
 ---
 
+## Design system
+
+- Demo vehicle: `DEMO-3W-001` is a simulated vehicle (admin fleet list only) that runs mock telemetry client-side for showcases; set `VITE_DEMO_VEHICLE=false` to hide it.
+
 ## Tech Stack
 
 | Layer | Technology |
