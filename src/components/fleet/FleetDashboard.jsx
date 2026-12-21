@@ -13,6 +13,7 @@ import { vehiclePoint } from './geo';
 import VehicleTable from './VehicleTable';
 import FleetMap from './FleetMap';
 import NeedsAttention from './NeedsAttention';
+import { isDemo } from '../../demo/demoVehicle';
 
 const PAGE_SIZE = 10;
 const FILTERS = [['all', 'All'], ['online', 'Online'], ['idle', 'Idle'], ['offline', 'Offline'], ['attention', 'Needs attention']];
@@ -27,19 +28,21 @@ export default function FleetDashboard({ user, onLogout, mode }) {
   const [refreshing, setRefreshing] = useState(false);
 
   const vehicles = useMemo(() => raw.map(v => ({ ...v, status: statusOf(v.last_seen) })), [raw]);
-  const attention = useMemo(() => attentionItems(vehicles), [vehicles]);
+  /* The demo vehicle is shown (table under "All", map) but never counted or alerted. */
+  const real = useMemo(() => vehicles.filter(v => !isDemo(v.vehicle_no)), [vehicles]);
+  const attention = useMemo(() => attentionItems(real), [real]);
   const attentionIds = useMemo(() => new Set(attention.map(a => a.vehicleNo)), [attention]);
   const counts = useMemo(() => {
-    const c = { all: vehicles.length, online: 0, idle: 0, offline: 0, attention: attention.length };
-    vehicles.forEach(v => { c[v.status] += 1; });
+    const c = { all: real.length, online: 0, idle: 0, offline: 0, attention: attention.length };
+    real.forEach(v => { c[v.status] += 1; });
     return c;
-  }, [vehicles, attention]);
+  }, [real, attention]);
   const located = useMemo(() => vehicles.filter(vehiclePoint).length, [vehicles]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return vehicles.filter(v =>
-      (filter === 'all' || (filter === 'attention' ? attentionIds.has(v.vehicle_no) : v.status === filter)) &&
+      (filter === 'all' || (!isDemo(v.vehicle_no) && (filter === 'attention' ? attentionIds.has(v.vehicle_no) : v.status === filter))) &&
       (!q || [v.vehicle_no, v.company_name, v.make, v.model].some(f => f?.toLowerCase().includes(q))));
   }, [vehicles, search, filter, attentionIds]);
 
