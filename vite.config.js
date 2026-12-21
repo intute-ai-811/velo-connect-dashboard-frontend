@@ -37,6 +37,7 @@ export default defineConfig(({ mode }) => ({
           router: ['react-router-dom'],
           charts: ['recharts'],
           map:    ['leaflet', 'react-leaflet'],
+          maplibre: ['maplibre-gl', '@maplibre/maplibre-gl-leaflet'],
           icons:  ['lucide-react'],
           http:   ['axios'],
         },

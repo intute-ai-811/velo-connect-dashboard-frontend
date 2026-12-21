@@ -1,12 +1,12 @@
 // LocationCard.jsx
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MapContainer, TileLayer, CircleMarker, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, CircleMarker, Polyline, useMap } from 'react-leaflet';
 import GlassCard from '../../ui/GlassCard';
 import useFetch from '../../ui/useFetch';
 import { COLORS } from '../../ui/status';
 import { startOfTodayIso } from '../../ui/format';
 import { vehiclePoint } from '../fleet/geo';
-import { TILE_URL, TILE_ATTRIBUTION } from '../../ui/mapTiles';
+import Basemap from '../../ui/Basemap';
 
 const INDIA = [20.59, 78.96];
 
@@ -43,7 +43,7 @@ export default function LocationCard({ vehicleId, packet, className }) {
       </div>
     }>
       <MapContainer className="mini-map" center={stablePos ?? INDIA} zoom={stablePos ? 15 : 4} scrollWheelZoom={false}>
-        <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
+        <Basemap />
         <Follow pos={stablePos} route={route} />
         {route?.length > 1 && <Polyline positions={route} pathOptions={{ color: COLORS.accent, weight: 3, opacity: 0.85 }} />}
         {stablePos && <CircleMarker center={stablePos} radius={8} pathOptions={{ color: '#fff', weight: 2, fillColor: COLORS.accent, fillOpacity: 1 }} />}

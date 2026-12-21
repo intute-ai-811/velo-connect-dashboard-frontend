@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef, useCallback, memo, useMemo } from 'react';
 import { useW, useLiveStatus, useVehicleStream } from '../../hooks';
 import api, { toApiTime } from '../../api';
-import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, Polyline, CircleMarker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Radio, History, RefreshCw, Wifi, WifiOff, MapPin, Navigation } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
-import { TILE_URL, TILE_ATTRIBUTION } from '../../ui/mapTiles';
+import Basemap from '../../ui/Basemap';
 
 /* ── THEME ── */
 const G = {
@@ -282,10 +282,7 @@ export default function MapView({ vehicleId }) {
           </div>
         ) : (
           <MapContainer key={mapKey} center={center} zoom={14} style={{ height: '100%', width: '100%' }}>
-            <TileLayer
-              url={TILE_URL}
-              attribution={TILE_ATTRIBUTION}
-            />
+            <Basemap />
 
             {mode === 'live' && (
               <>

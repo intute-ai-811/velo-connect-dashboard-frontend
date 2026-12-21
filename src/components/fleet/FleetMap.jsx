@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, CircleMarker, Popup, useMap } from 'react-leaflet';
 import { MapPin } from 'lucide-react';
 import { COLORS, STATUS_COLOR, faultList } from '../../ui/status';
 import { vehiclePoint } from './geo';
-import { TILE_URL, TILE_ATTRIBUTION } from '../../ui/mapTiles';
+import Basemap from '../../ui/Basemap';
 
 function FitOnce({ points }) {
   const map = useMap();
@@ -29,7 +29,7 @@ export default function FleetMap({ vehicles, onOpen }) {
   }
   return (
     <MapContainer className="fleet-map" center={points[0]} zoom={11} scrollWheelZoom={false}>
-      <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
+      <Basemap />
       <FitOnce points={points} />
       {markers.map(({ v, p }) => {
         const color = faultList(v.faults).length && v.status !== 'offline' ? COLORS.bad : STATUS_COLOR[v.status] ?? COLORS.off;

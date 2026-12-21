@@ -56,7 +56,7 @@ Roles:
 - Date-range filter
 
 ### Live Tracking
-- Leaflet map with CartoDB dark tiles
+- Leaflet map on an OpenFreeMap dark vector basemap (MapLibre GL)
 - Live position marker with animated pulse rings
 - 200-point trail polyline
 - History mode: full route polyline with Start / End markers
@@ -75,6 +75,7 @@ Roles:
 - Status thresholds live in `src/ui/status.js`.
 - Run the unit tests (Vitest) with `npm test`.
 - Demo vehicle: `DEMO-3W-001` is a simulated vehicle (admin fleet list only) that runs mock telemetry client-side for showcases; set `VITE_DEMO_VEHICLE=false` to hide it.
+- Map basemap: `src/ui/Basemap.jsx` (used by every map) renders OpenFreeMap vector tiles (free, no API key; same provider as the ERDE dashboard) through MapLibre GL inside Leaflet (`@maplibre/maplibre-gl-leaflet`); markers, popups and polylines stay plain Leaflet. Default style `https://tiles.openfreemap.org/styles/dark`; override with `VITE_MAP_STYLE_URL` (any MapLibre style URL, e.g. `https://tiles.openfreemap.org/styles/liberty`).
 
 ## Tech Stack
 
@@ -84,7 +85,7 @@ Roles:
 | Build tool | Vite 5 |
 | Routing | React Router 6 |
 | Charts | Recharts 2 |
-| Maps | Leaflet + React-Leaflet |
+| Maps | Leaflet + React-Leaflet, MapLibre GL basemap (OpenFreeMap) |
 | Icons | Lucide React |
 | HTTP client | Axios |
 | Styling | Inline styles (glassmorphism) + Tailwind CSS (legacy components) |
@@ -130,6 +131,7 @@ App starts at `http://localhost:5173`
 | Variable | Description | Example |
 |---|---|---|
 | `VITE_API_BASE_URL` | Backend base URL (no trailing slash). Baked in at build time. If unset, requests go to the page's own origin (the dev server proxies `/api` to `localhost:5000`). | `https://api.yourdomain.com` |
+| `VITE_MAP_STYLE_URL` | MapLibre style URL for the basemap (optional, default OpenFreeMap dark) | `https://tiles.openfreemap.org/styles/dark` |
 | `PORT` | Dev server port (optional, default 5173) | `5173` |
 
 Create a `.env` file:
