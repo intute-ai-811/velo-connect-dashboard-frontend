@@ -1,6 +1,6 @@
 import { useState, useEffect, Component } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import api, { refreshAccessToken, waitForRefresh, AUTH_REFRESHED_AT } from './api';
+import api, { refreshAccessToken, logoutSession, AUTH_REFRESHED_AT } from './api';
 import LoginModal from './components/LoginModal';
 import AdminDashboard from './components/AdminDashboard';
 import CustomerDashboard from './components/CustomerDashboard';
@@ -116,11 +116,7 @@ export default function App() {
 
   function handleLogout() {
     clearSession(); // UI goes to login at once
-    // Let any in-flight refresh land first, so its Set-Cookie can't re-create
-    // the cookies after logout has cleared them.
-    waitForRefresh()
-      .then(() => api.post('/api/auth/logout'))
-      .catch(() => { /* cookies cleared server-side when reachable */ });
+    logoutSession().catch(() => { /* cookies cleared server-side when reachable */ });
   }
 
   // Confirm the cookie session on load (the 401 interceptor refreshes it if needed).

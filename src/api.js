@@ -51,9 +51,21 @@ export function refreshAccessToken() {
   return inflightRefresh;
 }
 
-/* Resolves once any in-flight refresh settles (errors swallowed). */
-export function waitForRefresh() {
+/* Resolves once any in-flight refresh in this tab settles (errors swallowed). */
+function waitForRefresh() {
   return (inflightRefresh ?? Promise.resolve()).catch(() => { /* outcome irrelevant */ });
+}
+
+/* Logout takes the refresh lock so a refresh in ANY tab can't land its
+   Set-Cookie after the logout has cleared the cookies. The same-tab wait comes
+   first and runs outside the lock, so logout never waits on itself. */
+export function logoutSession() {
+  const post = () => api.post('/api/auth/logout', undefined, { _noRefresh: true, timeout: 15_000 });
+  return waitForRefresh()
+    .then(() => (navigator.locks?.request ? navigator.locks.request('velo-auth-refresh', post) : post()))
+    .finally(() => {
+      try { localStorage.removeItem(AUTH_REFRESHED_AT); } catch { /* storage unavailable */ }
+    });
 }
 
 const NO_REFRESH = ['/api/auth/login', '/api/auth/token/refresh', '/api/auth/logout'];
