@@ -1,6 +1,6 @@
 // src/components/VehicleDetails.jsx
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { LayoutGrid, Radio, BarChart2, MapPin, AlertTriangle } from 'lucide-react';
 import { fetchAllPages } from '../api';
 import { isDemo, demoRow, DEMO_ENABLED } from '../demo/demoVehicle';
@@ -24,7 +24,15 @@ const TABS = [
 ];
 const CUSTOMER_TABS = new Set(['overview', 'battery']);
 
+/* The demo vehicle is admin-only: for anyone else its id is treated like an
+   unknown vehicle and never reaches the demo row or the demo stream. */
 export default function VehicleDetails({ user, onLogout }) {
+  const { id } = useParams();
+  if (DEMO_ENABLED && isDemo(id) && user?.role !== 'admin') return <Navigate to="/dashboard" replace />;
+  return <VehiclePage user={user} onLogout={onLogout} />;
+}
+
+function VehiclePage({ user, onLogout }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
