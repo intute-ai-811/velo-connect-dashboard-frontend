@@ -3,13 +3,3 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-body {
-  @apply bg-gray-950 text-gray-100;
-  font-family: 'Inter', system-ui, sans-serif;
-}
-
-/* Leaflet map container fix */
-.leaflet-container {
-  background: #111827;
-}
