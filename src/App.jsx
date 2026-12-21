@@ -1,6 +1,6 @@
 import { useState, useEffect, Component } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import api, { refreshAccessToken, AUTH_REFRESHED_AT } from './api';
+import api, { refreshAccessToken, waitForRefresh, AUTH_REFRESHED_AT } from './api';
 import LoginModal from './components/LoginModal';
 import AdminDashboard from './components/AdminDashboard';
 import CustomerDashboard from './components/CustomerDashboard';
@@ -90,7 +90,12 @@ export default function App() {
   const [user, setUser] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('user'));
-      return saved?.token ? null : saved; // pre-cookie sessions: force a fresh login
+      if (saved?.token) { // pre-cookie session: discard it and force a fresh login
+        localStorage.removeItem('user');
+        localStorage.removeItem('selectedVehicle');
+        return null;
+      }
+      return saved;
     } catch {
       return null;
     }
@@ -110,8 +115,12 @@ export default function App() {
   }
 
   function handleLogout() {
-    api.post('/api/auth/logout').catch(() => { /* cookies cleared server-side when reachable */ });
-    clearSession();
+    clearSession(); // UI goes to login at once
+    // Let any in-flight refresh land first, so its Set-Cookie can't re-create
+    // the cookies after logout has cleared them.
+    waitForRefresh()
+      .then(() => api.post('/api/auth/logout'))
+      .catch(() => { /* cookies cleared server-side when reachable */ });
   }
 
   // Confirm the cookie session on load (the 401 interceptor refreshes it if needed).
@@ -126,13 +135,22 @@ export default function App() {
     return () => window.removeEventListener('auth:logout', clearSession);
   }, []);
 
+  // Logged out in another tab: follow it (that tab already posted the logout).
+  useEffect(() => {
+    const onStorage = e => {
+      if (e.key === 'user' && e.newValue === null) setUser(null);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   // Renew the 15-minute access cookie before it expires, so a page that only
   // has a live stream open never rides the token to expiry.
   useEffect(() => {
     if (!user) return;
     const t = setInterval(() => {
       refreshAccessToken().catch(e => {
-        if (e.response?.status === 401) clearSession();
+        if (e.response?.status === 401 || e.response?.status === 400) clearSession();
       });
     }, 12 * 60_000);
     return () => clearInterval(t);

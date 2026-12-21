@@ -31,8 +31,11 @@ const REFRESH_SKIP_MS = 10_000;
 async function refreshOnce() {
   let last = 0;
   try { last = Number(localStorage.getItem(AUTH_REFRESHED_AT)) || 0; } catch { /* storage unavailable */ }
-  if (last && Date.now() - last < REFRESH_SKIP_MS) return;
-  await api.post('/api/auth/token/refresh', undefined, { _noRefresh: true });
+  const age = Date.now() - last;
+  if (last && age >= 0 && age < REFRESH_SKIP_MS) return; // ignore future (clock-skewed) stamps
+  // Timeout so a stalled request can't hold the cross-tab lock forever. A
+  // timeout has no response status, so callers treat it as transient (retry).
+  await api.post('/api/auth/token/refresh', undefined, { _noRefresh: true, timeout: 15_000 });
   try { localStorage.setItem(AUTH_REFRESHED_AT, String(Date.now())); } catch { /* storage unavailable */ }
 }
 
@@ -46,6 +49,11 @@ export function refreshAccessToken() {
     inflightRefresh = run.finally(() => { inflightRefresh = null; });
   }
   return inflightRefresh;
+}
+
+/* Resolves once any in-flight refresh settles (errors swallowed). */
+export function waitForRefresh() {
+  return (inflightRefresh ?? Promise.resolve()).catch(() => { /* outcome irrelevant */ });
 }
 
 const NO_REFRESH = ['/api/auth/login', '/api/auth/token/refresh', '/api/auth/logout'];
