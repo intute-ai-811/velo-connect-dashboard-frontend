@@ -67,7 +67,7 @@ export default function FleetDashboard({ user, onLogout, mode }) {
           <div className="toolbar">
             <label className="search">
               <Search size={15} />
-              <input className="input" placeholder="Search vehicle, customer…" aria-label="Search vehicles"
+              <input className="input" placeholder="Search vehicle, customerâ€¦" aria-label="Search vehicles"
                 value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
             </label>
             <button type="button" className="btn" onClick={onRefresh} disabled={refreshing}>
@@ -106,11 +106,11 @@ export default function FleetDashboard({ user, onLogout, mode }) {
             <VehicleTable rows={rows} showCustomer={isAdmin} loading={loading && raw.length === 0}
               emptyText={search ? `No vehicles match "${search}".` : 'No vehicles in this view.'} onOpen={open} />
             <div className="fl-pager">
-              <span>{filtered.length === 0 ? '0 vehicles' : `${(current - 1) * PAGE_SIZE + 1}–${Math.min(current * PAGE_SIZE, filtered.length)} of ${filtered.length}`}</span>
+              <span>{filtered.length === 0 ? '0 vehicles' : `${(current - 1) * PAGE_SIZE + 1}â€“${Math.min(current * PAGE_SIZE, filtered.length)} of ${filtered.length}`}</span>
               {totalPages > 1 && (
                 <span className="toolbar">
-                  <button type="button" className="btn btn-sm" aria-label="Previous page" disabled={current === 1} onClick={() => setPage(current - 1)}>‹</button>
-                  <button type="button" className="btn btn-sm" aria-label="Next page" disabled={current === totalPages} onClick={() => setPage(current + 1)}>›</button>
+                  <button type="button" className="btn btn-sm" aria-label="Previous page" disabled={current === 1} onClick={() => setPage(current - 1)}>â€¹</button>
+                  <button type="button" className="btn btn-sm" aria-label="Next page" disabled={current === totalPages} onClick={() => setPage(current + 1)}>â€º</button>
                 </span>
               )}
             </div>

@@ -44,11 +44,11 @@ const r6 = v => Math.round(v * 1e6) / 1e6;
 const INTERVAL_SECONDS = { '1 minute': 60, '5 minutes': 300, '15 minutes': 900, '1 hour': 3600, '1 day': 86400 };
 
 /* A believable working day (local time): two shifts, 08:00–13:00 and 14:00–20:00,
-   with a lunch break between. Each 10-minute cycle is 6 min driving, 4 min stopped
-   for passengers. One battery lasts the day (95% → 18%, ~119 km); it charges
+   with a lunch break between. Every 2.5 minutes it drives ~110 s and stops ~40 s
+   for passengers; traffic slows it down and speeds it up over the hour. One battery lasts the day (95% → 18%, ~119 km); it charges
    20:00–23:00 and sits at 95% overnight. Motor over-temp at 10:30, 15:30 and 18:30. */
 const SHIFTS = [[8 * 3600, 13 * 3600], [14 * 3600, 20 * 3600]];
-const CYCLE = 600, DRIVE = 360, KMH_AVG = 18;
+const CYCLE = 150, DRIVE = 110, KMH_AVG = 15;
 const SOC_FULL = 95, SOC_EMPTY = 18, CHARGE_START = 20 * 3600, CHARGE_S = 3 * 3600;
 const FAULT_HOURS = [10, 15, 18];
 const EPOCH_DAY = new Date(2026, 0, 1).getTime();
@@ -69,7 +69,8 @@ function drivenSeconds(sd) {
 }
 const DAY_DRIVE = drivenSeconds(24 * 3600);
 const DAY_KM = (DAY_DRIVE * KMH_AVG) / 3600;
-const speedAt = sd => (driving(sd) ? r1(KMH_AVG + 8 * Math.sin((2 * Math.PI * sd) / 120)) : 0);
+const traffic = sd => 1 + 0.3 * Math.sin((2 * Math.PI * sd) / 5400);   // 90-min ebb and flow
+const speedAt = sd => (driving(sd) ? r1(Math.max(4, KMH_AVG * traffic(sd) + 5 * Math.sin((2 * Math.PI * sd) / 55))) : 0);
 const faultAt = sd => onDuty(sd) && FAULT_HOURS.includes(Math.floor(sd / 3600)) && sd % 3600 >= 1800 && sd % 3600 < 1860;
 function socAt(sd) {
   if (sd < CHARGE_START) return { soc: SOC_FULL - ((SOC_FULL - SOC_EMPTY) * drivenSeconds(sd)) / DAY_DRIVE, charging: false };
@@ -88,7 +89,8 @@ export function demoPacket(t = Date.now()) {
   const { soc, charging } = socAt(sd);
   const fault = faultAt(sd);
   const ang = (2 * Math.PI * (drivenSeconds(sd) % 1600)) / 1600;   // ~8 km loop, only moves while driving
-  const motorTemp = fault ? 92 : r1(45 + 0.8 * speed + 10 * Math.sin(sd / 600));
+  // Warms up through a shift, cools to ambient when parked.
+  const motorTemp = fault ? 92 : onDuty(sd) ? r1(48 + 0.6 * speed + 6 * Math.sin((2 * Math.PI * sd) / 5400)) : 32;
   const cell = 3.2 + 0.0045 * soc;
   return {
     recorded_at: new Date(t).toISOString(), is_live: true, status: 'live', age_seconds: 0,

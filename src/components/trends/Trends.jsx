@@ -16,7 +16,7 @@ import './trends.css';
 
 const RANGE_TABS = Object.entries(RANGES).map(([id, r]) => ({ id, label: r.label }));
 const ACTIVE_DOT = { r: 5, stroke: SURFACE, strokeWidth: 2 };
-const MARGIN = { top: 8, right: 80, left: 0, bottom: 0 };
+const MARGIN = { top: 8, right: 64, left: 0, bottom: 0 };
 const signed = v => (v === null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v), 1)}`);
 
 /* ---------- tooltip ---------- */
@@ -63,14 +63,6 @@ const tip = (ax, series) => (
 const limitLine = (y, kind, text) => (
   <ReferenceLine key={`l${y}`} y={y} {...LIMIT[kind]} label={{ value: text, position: 'insideTopLeft', fill: LIMIT[kind].stroke, fontSize: 11 }} />
 );
-function endLabel(points, key, text, color) {
-  let idx = -1;
-  points.forEach((p, i) => { if (p[key] !== null && p[key] !== undefined) idx = i; });
-  return function EndLabel({ x, y, index }) {
-    if (index !== idx || x == null) return null;
-    return <text x={x + 8} y={y} dy={4} fill={color} fontSize={12} fontWeight={600}>{text}</text>;
-  };
-}
 
 /* ---------- card ---------- */
 function TrendCard({ title, subtitle, big, unit, takeaway, points, columns, label, height = 200, className = '', children, overlay, legend }) {
@@ -259,7 +251,7 @@ function RangeView({ vehicleId, range, onRange }) {
               {limitLine(T.warn, 'warn', 'Warning')}{limitLine(T.bad, 'bad', 'Critical')}
               {tip(ax, tempSeries)}
               {tempSeries.map(s => (
-                <Line key={s.key} dataKey={s.key} name={s.name} stroke={s.color} {...lineProps} label={endLabel(points, s.key, s.name.replace('Battery cell max', 'Battery'), s.color)} />
+                <Line key={s.key} dataKey={s.key} name={s.name} stroke={s.color} {...lineProps} />
               ))}
             </LineChart>
           </TrendCard>
