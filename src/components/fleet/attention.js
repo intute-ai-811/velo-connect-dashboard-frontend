@@ -23,3 +23,18 @@ export function attentionItems(vehicles, now = Date.now()) {
   }
   return items.sort((a, b) => RANK[a.severity] - RANK[b.severity] || b.since - a.since);
 }
+
+const GROUPS = [
+  { key: 'fault', label: 'Active fault', match: t => t === 'Active fault' },
+  { key: 'battery', label: 'Battery low / critical', match: t => t.startsWith('Battery') },
+  { key: 'signal', label: 'No signal > 1 day', match: t => t === 'No signal' },
+];
+
+/* Collapse attention items into one entry per issue type (fault, battery, no signal); empty groups are dropped. */
+export function groupAttention(items) {
+  return GROUPS.map(g => {
+    const list = (items ?? []).filter(i => g.match(i.title));
+    const severity = list.some(i => i.severity === 'critical') ? 'critical' : list.some(i => i.severity === 'warning') ? 'warning' : 'info';
+    return { key: g.key, label: g.label, severity, items: list, count: list.length };
+  }).filter(g => g.count > 0);
+}

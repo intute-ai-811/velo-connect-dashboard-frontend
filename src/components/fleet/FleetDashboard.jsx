@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, RefreshCcw, Activity, Wifi, Clock, WifiOff } from 'lucide-react';
+import { Search, RefreshCcw, AlertTriangle } from 'lucide-react';
 import AppShell from '../../ui/AppShell';
 import GlassCard from '../../ui/GlassCard';
-import StatTile from '../../ui/StatTile';
 import ErrorBanner from '../../ui/ErrorBanner';
 import { COLORS } from '../../ui/status';
 import { statusOf } from '../../hooks';
@@ -14,9 +13,10 @@ import VehicleTable from './VehicleTable';
 import FleetMap from './FleetMap';
 import NeedsAttention from './NeedsAttention';
 import { isDemo } from '../../demo/demoVehicle';
+import './fleet.css';
 
 const PAGE_SIZE = 10;
-const FILTERS = [['all', 'All'], ['online', 'Online'], ['idle', 'Idle'], ['offline', 'Offline'], ['attention', 'Needs attention']];
+const STATES = [['online', 'Online', COLORS.ok], ['idle', 'Idle', COLORS.warn], ['offline', 'Offline', COLORS.off]];
 
 export default function FleetDashboard({ user, onLogout, mode }) {
   const isAdmin = mode === 'admin';
@@ -57,19 +57,17 @@ export default function FleetDashboard({ user, onLogout, mode }) {
   };
   const onRefresh = async () => { setRefreshing(true); await refresh(); setRefreshing(false); };
   const pickFilter = f => { setFilter(f); setPage(1); };
+  const toggleFilter = f => pickFilter(filter === f ? 'all' : f);
 
   return (
     <AppShell user={user} onLogout={onLogout}>
       <div className="page">
-        <div className="page-head">
-          <div>
-            <p className="eyebrow">Velo Connect Â· {isAdmin ? 'Admin' : 'My fleet'}</p>
-            <h1 className="page-title">{isAdmin ? 'Fleet Overview' : 'My Vehicles'}<span className={`live-dot ${error ? 'off' : ''}`}>{error ? 'Offline' : 'Live'}</span></h1>
-          </div>
+        <div className="fl-head">
+          <h1>{isAdmin ? 'Fleet Overview' : 'My Vehicles'}<span className={`live-dot ${error ? 'off' : ''}`}>{error ? 'Offline' : 'Live'}</span></h1>
           <div className="toolbar">
             <label className="search">
               <Search size={15} />
-              <input className="input" placeholder="Search vehicle, customerâ€¦" aria-label="Search vehicles"
+              <input className="input" placeholder="Search vehicle, customer…" aria-label="Search vehicles"
                 value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
             </label>
             <button type="button" className="btn" onClick={onRefresh} disabled={refreshing}>
@@ -80,36 +78,47 @@ export default function FleetDashboard({ user, onLogout, mode }) {
 
         {error && <div style={{ marginBottom: 16 }}><ErrorBanner message={error} onRetry={onRefresh} /></div>}
 
-        <div className="stat-grid">
-          <StatTile icon={Activity} label="Total fleet" value={counts.all} total={counts.all} color={COLORS.accent} sublabel="vehicles registered" />
-          <StatTile icon={Wifi} label="Online" value={counts.online} total={counts.all} color={COLORS.ok} sublabel="active right now" />
-          <StatTile icon={Clock} label="Idle" value={counts.idle} total={counts.all} color={COLORS.warn} sublabel="inactive < 5 min" />
-          <StatTile icon={WifiOff} label="Offline" value={counts.offline} total={counts.all} color={COLORS.off} sublabel="no recent signal" />
-        </div>
+        <GlassCard className="fl-status" bodyClassName="">
+          <div className="fl-total"><b>{counts.all}</b><span>{counts.all === 1 ? 'vehicle' : 'vehicles'}</span></div>
+          <div className={`fl-bar ${counts.all === 0 ? 'empty-bar' : ''} ${STATES.some(([id]) => id === filter) ? 'has-active' : ''}`} role="group" aria-label="Fleet status">
+            {STATES.filter(([id]) => counts[id] > 0).map(([id, label, color]) => (
+              <button key={id} type="button" className={`fl-seg ${filter === id ? 'on' : ''}`}
+                style={{ flex: counts[id], '--c': color }} title={`${label}: ${counts[id]}`} aria-label={`${label}: ${counts[id]}`}
+                aria-pressed={filter === id} onClick={() => toggleFilter(id)} />
+            ))}
+          </div>
+          <div className="fl-legend">
+            {STATES.map(([id, label, color]) => (
+              <button key={id} type="button" className={`fl-filter ${filter === id ? 'on' : ''}`} style={{ '--c': color }}
+                aria-pressed={filter === id} onClick={() => toggleFilter(id)}><i />{label}<em>{counts[id]}</em></button>
+            ))}
+            <button type="button" className={`fl-filter ${filter === 'attention' ? 'on' : ''}`} style={{ '--c': COLORS.bad }}
+              aria-pressed={filter === 'attention'} onClick={() => toggleFilter('attention')}><AlertTriangle size={13} />Needs attention<em>{counts.attention}</em></button>
+          </div>
+        </GlassCard>
 
-        <div className="fleet-grid">
-          <GlassCard title="Vehicles" bodyClassName="card-flush" action={
-            <div className="chips">
-              {FILTERS.map(([id, label]) => (
-                <button key={id} type="button" className={`chip ${filter === id ? 'active' : ''}`} onClick={() => pickFilter(id)}>{label} {counts[id]}</button>
-              ))}
+        <div className="fl-layout">
+          <GlassCard bodyClassName="">
+            <div className="fl-head-card">
+              <h3>Vehicles</h3>
+              <span>{filter === 'all' ? 'All vehicles' : filter === 'attention' ? 'Needs attention' : STATES.find(s => s[0] === filter)?.[1]}</span>
             </div>
-          }>
             <VehicleTable rows={rows} showCustomer={isAdmin} loading={loading && raw.length === 0}
               emptyText={search ? `No vehicles match "${search}".` : 'No vehicles in this view.'} onOpen={open} />
-            <div className="pager">
-              <span>{filtered.length === 0 ? '0 vehicles' : `${(current - 1) * PAGE_SIZE + 1}â€“${Math.min(current * PAGE_SIZE, filtered.length)} of ${filtered.length}`}</span>
+            <div className="fl-pager">
+              <span>{filtered.length === 0 ? '0 vehicles' : `${(current - 1) * PAGE_SIZE + 1}–${Math.min(current * PAGE_SIZE, filtered.length)} of ${filtered.length}`}</span>
               {totalPages > 1 && (
                 <span className="toolbar">
-                  <button type="button" className="btn btn-sm" disabled={current === 1} onClick={() => setPage(current - 1)}>â€¹ Prev</button>
-                  <button type="button" className="btn btn-sm" disabled={current === totalPages} onClick={() => setPage(current + 1)}>Next â€º</button>
+                  <button type="button" className="btn btn-sm" aria-label="Previous page" disabled={current === 1} onClick={() => setPage(current - 1)}>‹</button>
+                  <button type="button" className="btn btn-sm" aria-label="Next page" disabled={current === totalPages} onClick={() => setPage(current + 1)}>›</button>
                 </span>
               )}
             </div>
           </GlassCard>
 
-          <div className="fleet-side">
-            <GlassCard title="Fleet map" subtitle={`${located} located`} bodyClassName="card-flush">
+          <div className="fl-side">
+            <GlassCard className="fl-map" bodyClassName="card-flush">
+              <div className="fl-head-card"><h3>Fleet map</h3><span>{located} located</span></div>
               <FleetMap vehicles={vehicles} onOpen={open} />
             </GlassCard>
             <NeedsAttention items={attention} onOpen={open} onViewAll={() => pickFilter('attention')} />

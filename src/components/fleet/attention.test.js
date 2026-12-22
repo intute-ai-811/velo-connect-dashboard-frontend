@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { attentionItems } from './attention';
+import { attentionItems, groupAttention } from './attention';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
 const ago = min => new Date(NOW - min * 60_000).toISOString();
@@ -25,5 +25,15 @@ describe('attentionItems', () => {
   it('sorts by severity then most recent first', () => {
     const items = attentionItems([v('W', { soc: 15 }), v('C1', { soc: 5, last_seen: ago(10) }), v('C2', { soc: 5, last_seen: ago(2) })], NOW);
     expect(items.map(i => i.vehicleNo)).toEqual(['C2', 'C1', 'W']);
+  });
+});
+
+describe('groupAttention', () => {
+  it('groups by issue type and drops empty groups', () => {
+    expect(groupAttention([])).toEqual([]);
+    const items = attentionItems([v('F1', { faults: ['A'] }), v('F2', { faults: ['B'] }), v('C', { soc: 5 }), v('W', { soc: 15 }), v('S', { last_seen: ago(60 * 30) })], NOW);
+    const g = groupAttention(items);
+    expect(g.map(x => [x.key, x.count, x.severity])).toEqual([['fault', 2, 'critical'], ['battery', 2, 'critical'], ['signal', 1, 'info']]);
+    expect(groupAttention(attentionItems([v('W', { soc: 15 })], NOW))[0].severity).toBe('warning');
   });
 });

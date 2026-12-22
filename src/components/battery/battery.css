@@ -20,7 +20,7 @@
 .bm-note b{color:var(--text)}
 
 /* status tag: colour + text + dot, never colour alone */
-.bm-tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;color:var(--c,var(--muted));background:color-mix(in srgb,var(--c,var(--muted)) 14%,transparent)}
+.bm-tag{display:inline-flex;align-self:flex-start;justify-self:start;width:max-content;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;color:var(--c,var(--muted));background:color-mix(in srgb,var(--c,var(--muted)) 14%,transparent)}
 .bm-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 
 /* SoC */

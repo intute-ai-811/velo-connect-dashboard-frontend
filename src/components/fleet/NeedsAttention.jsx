@@ -1,31 +1,50 @@
-import { CheckCircle2 } from 'lucide-react';
+import { useState } from 'react';
+import { CheckCircle2, AlertTriangle, BatteryLow, WifiOff, ChevronRight } from 'lucide-react';
 import GlassCard from '../../ui/GlassCard';
 import { COLORS } from '../../ui/status';
-import { fmtAgo } from '../../ui/format';
+import { groupAttention } from './attention';
 
 const SEV = { critical: COLORS.bad, warning: COLORS.warn, info: COLORS.off };
+const ICON = { fault: AlertTriangle, battery: BatteryLow, signal: WifiOff };
 
-export default function NeedsAttention({ items, onOpen, onViewAll, limit = 6 }) {
+export default function NeedsAttention({ items, onOpen, onViewAll, perGroup = 5 }) {
+  const [openKey, setOpenKey] = useState(null);
+  const groups = groupAttention(items);
   return (
-    <GlassCard title="Needs attention" subtitle={items.length ? String(items.length) : undefined} bodyClassName="card-flush">
-      {items.length === 0 ? (
-        <div className="empty"><CheckCircle2 size={22} color={COLORS.ok} /><strong>All vehicles healthy</strong></div>
+    <GlassCard bodyClassName="fl-att-body">
+      <div className="fl-att-head">
+        <h3>Needs attention</h3>
+        {items.length > 0 && <button type="button" onClick={onViewAll}>Show all {items.length}</button>}
+      </div>
+      {groups.length === 0 ? (
+        <div className="fl-ok"><CheckCircle2 size={20} />All vehicles healthy</div>
       ) : (
-        <>
-          {items.slice(0, limit).map(it => (
-            <button key={it.vehicleNo} type="button" className="att-item" onClick={() => onOpen(it.vehicleNo)}>
-              <span className="att-dot" style={{ background: SEV[it.severity] }} />
-              <span>
-                <b className="vid">{it.vehicleNo}</b>
-                <span className="sub" style={{ display: 'block' }}>{it.title} · {it.detail}</span>
-              </span>
-              <span className="att-when">{fmtAgo(it.since)}</span>
-            </button>
-          ))}
-          {items.length > limit && (
-            <div className="att-foot"><button type="button" className="btn btn-sm" onClick={onViewAll}>View all {items.length}</button></div>
-          )}
-        </>
+        <div style={{ paddingBottom: 8 }}>
+          {groups.map(g => {
+            const Icon = ICON[g.key];
+            const expanded = openKey === g.key;
+            return (
+              <div key={g.key} style={{ '--c': SEV[g.severity] }}>
+                <button type="button" className="fl-group-btn" aria-expanded={expanded}
+                  onClick={() => setOpenKey(expanded ? null : g.key)}>
+                  <span className="fl-dot" />
+                  <Icon size={16} />
+                  <span className="fl-lbl">{g.label}</span>
+                  <b>{g.count} {g.count === 1 ? 'vehicle' : 'vehicles'}</b>
+                  <ChevronRight size={14} className="fl-chev" />
+                </button>
+                {expanded && (
+                  <div className="fl-chips">
+                    {g.items.slice(0, perGroup).map(it => (
+                      <button key={it.vehicleNo} type="button" className="fl-vchip" title={it.detail} onClick={() => onOpen(it.vehicleNo)}>{it.vehicleNo}</button>
+                    ))}
+                    {g.count > perGroup && <button type="button" className="fl-more" onClick={onViewAll}>+{g.count - perGroup} more · Show all</button>}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       )}
     </GlassCard>
   );

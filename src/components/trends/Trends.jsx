@@ -61,7 +61,7 @@ const tip = (ax, series) => (
     content={<Tip series={series} markers={ax.markers} bucketMs={ax.bucketMs} day={ax.day} />} />
 );
 const limitLine = (y, kind, text) => (
-  <ReferenceLine key={`l${y}`} y={y} {...LIMIT[kind]} label={{ value: text, position: 'right', fill: LIMIT[kind].stroke, fontSize: 11 }} />
+  <ReferenceLine key={`l${y}`} y={y} {...LIMIT[kind]} label={{ value: text, position: 'insideTopLeft', fill: LIMIT[kind].stroke, fontSize: 11 }} />
 );
 function endLabel(points, key, text, color) {
   let idx = -1;

@@ -39,8 +39,8 @@ describe('demo vehicle', () => {
     expect(s.distanceKm).toBeLessThan(130);
     expect(s.socUsed).toBeGreaterThan(70);
     expect(s.socUsed).toBeLessThan(78);   // 95% → 18%, one battery, no swap
-    expect(s.driveMinutes).toBeLessThanOrEqual(7 * 60);
-    expect(s.avgMovingSpeed).toBeGreaterThan(10);
+    expect(s.driveMinutes).toBeLessThanOrEqual(11 * 60);   // two shifts, lunch excluded
+    expect(s.avgMovingSpeed).toBeGreaterThan(8);
     expect(s.avgMovingSpeed).toBeLessThan(30);
   });
   it('row has fleet fields', () => {

@@ -117,13 +117,20 @@ function analytics(from, to, interval) {
   const step = (INTERVAL_SECONDS[interval] || 300) * 1000;
   const rows = [];
   for (let b = Math.floor(from / step) * step; b < to && rows.length < 2000; b += step) {
-    const p = demoPacket(Math.min(b + step / 2, to));
+    /* Real buckets are averages; sample the bucket every 30 s so the demo history
+       looks like the real thing instead of aliasing the drive/stop cycle. */
+    const end = Math.min(b + step, to), ts = [];
+    for (let t = b + 15_000; t < end; t += 30_000) ts.push(t);
+    if (!ts.length) ts.push(Math.min(b + step / 2, to));
+    const ps = ts.map(t => demoPacket(t));
+    const avg = f => r1(ps.reduce((s, q) => s + f(q), 0) / ps.length);
+    const p = ps[ps.length - 1];
     rows.push({
-      time_bucket: new Date(b).toISOString(), soc: p.battery.soc, battery_current: p.battery.current,
+      time_bucket: new Date(b).toISOString(), soc: avg(q => q.battery.soc), battery_current: avg(q => q.battery.current),
       max_cell_voltage: p.battery.max_cell_voltage, min_cell_voltage: p.battery.min_cell_voltage,
-      max_cell_temp: p.battery.max_cell_temp, min_cell_temp: p.battery.min_cell_temp,
-      controller_temp: p.motor.controller_temp, motor_temp: p.motor.motor_temp, motor_rpm: p.motor.rpm,
-      rms_current: p.motor.rms_current, speed: p.general.speed, odometer: p.general.odometer,
+      max_cell_temp: avg(q => q.battery.max_cell_temp), min_cell_temp: avg(q => q.battery.min_cell_temp),
+      controller_temp: avg(q => q.motor.controller_temp), motor_temp: avg(q => q.motor.motor_temp), motor_rpm: Math.round(avg(q => q.motor.rpm)),
+      rms_current: avg(q => q.motor.rms_current), speed: avg(q => q.general.speed), odometer: p.general.odometer,
     });
   }
   return rows;
