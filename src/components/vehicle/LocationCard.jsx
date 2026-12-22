@@ -42,7 +42,7 @@ export default function LocationCard({ vehicleId, packet, className }) {
         <button type="button" className={`chip ${showRoute ? 'active' : ''}`} onClick={() => setShowRoute(true)}>Today&apos;s route</button>
       </div>
     }>
-      <MapContainer className="mini-map" center={stablePos ?? INDIA} zoom={stablePos ? 15 : 4} scrollWheelZoom={false}>
+      <MapContainer attributionControl={false} className="mini-map" center={stablePos ?? INDIA} zoom={stablePos ? 15 : 4} scrollWheelZoom={false}>
         <Basemap />
         <Follow pos={stablePos} route={route} />
         {route?.length > 1 && <Polyline positions={route} pathOptions={{ color: COLORS.accent, weight: 3, opacity: 0.85 }} />}

@@ -28,7 +28,7 @@ export default function FleetMap({ vehicles, onOpen }) {
     return <div className="empty fleet-map"><MapPin size={20} /><strong>No locations reported yet</strong>Vehicles appear here once they send GPS data.</div>;
   }
   return (
-    <MapContainer className="fleet-map" center={points[0]} zoom={11} scrollWheelZoom={false}>
+    <MapContainer attributionControl={false} className="fleet-map" center={points[0]} zoom={11} scrollWheelZoom={false}>
       <Basemap />
       <FitOnce points={points} />
       {markers.map(({ v, p }) => {

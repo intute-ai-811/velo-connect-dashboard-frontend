@@ -279,7 +279,7 @@ export default function MapView({ vehicleId }) {
             <p style={{ color: G.sub, fontSize: 13, margin: 0 }}>No location data for this period.</p>
           </div>
         ) : (
-          <MapContainer key={mapKey} center={center} zoom={14} style={{ height: '100%', width: '100%' }}>
+          <MapContainer attributionControl={false} key={mapKey} center={center} zoom={14} style={{ height: '100%', width: '100%' }}>
             <Basemap />
 
             {mode === 'live' && (
