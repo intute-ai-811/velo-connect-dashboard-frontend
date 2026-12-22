@@ -5,6 +5,7 @@ import ErrorBanner from '../../ui/ErrorBanner';
 import useFetch from '../../ui/useFetch';
 import { COLORS } from '../../ui/status';
 import { fmtAgo } from '../../ui/format';
+import { prettyCode } from '../faults/faultsModel';
 
 const DAY = 86_400_000;
 
@@ -23,7 +24,7 @@ export default function FaultsCard({ vehicleId }) {
         <div key={e.fault_event_id} className="kv" style={{ alignItems: 'flex-start' }}>
           <span style={{ display: 'flex', gap: 9, color: 'var(--text)' }}>
             <i style={{ width: 8, height: 8, borderRadius: '50%', marginTop: 5, flexShrink: 0, background: e.is_active ? COLORS.warn : COLORS.off }} />
-            <span><b>{e.fault_code}</b><span className="sub" style={{ display: 'block' }}>{e.is_active ? 'Active' : `Cleared after ${Math.max(1, Math.round((e.duration_seconds ?? 0) / 60))} min`}</span></span>
+            <span><b title={e.fault_code}>{prettyCode(e.fault_code)}</b><span className="sub" style={{ display: 'block' }}>{e.is_active ? 'Active' : `Cleared after ${Math.max(1, Math.round((e.duration_seconds ?? 0) / 60))} min`}</span></span>
           </span>
           <span className="sub">{fmtAgo(e.activated_at)}</span>
         </div>

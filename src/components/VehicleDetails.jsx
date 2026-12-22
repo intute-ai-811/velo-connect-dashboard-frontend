@@ -88,6 +88,7 @@ function VehiclePage({ user, onLogout }) {
     <AppShell user={user} onLogout={onLogout}>
       <div className="page">
         <VehicleHero id={id} vehicle={vehicle} packet={packet} live={live} show3D={wide}
+          onOpenTab={setTab} tabIds={tabs.map(t => t.id)}
           onBack={() => navigate(isAdmin ? '/admin' : '/dashboard')} />
         <Tabs className="glass" tabs={tabs} value={tab} onChange={setTab} />
         <VehicleStreamContext.Provider value={stream}>

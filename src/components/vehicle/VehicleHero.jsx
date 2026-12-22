@@ -4,10 +4,12 @@ import { ArrowLeft } from 'lucide-react';
 import { COLORS, socLevel, faultList, toNum } from '../../ui/status';
 import { fmt, fmtAgo } from '../../ui/format';
 import { isDemo } from '../../demo/demoVehicle';
+import { prettyCode } from '../faults/faultsModel';
+import { isCharging } from '../vehicle3d/vehicleState';
 
 const Vehicle3D = lazy(() => import('../vehicle3d/Vehicle3D'));
 
-export default function VehicleHero({ id, vehicle, packet, live, onBack, show3D }) {
+export default function VehicleHero({ id, vehicle, packet, live, onBack, show3D, onOpenTab, tabIds }) {
   const soc = toNum(packet?.battery?.soc ?? vehicle?.soc);
   const speed = packet?.general?.speed;
   const faults = faultList(packet?.general?.faults);
@@ -37,7 +39,9 @@ export default function VehicleHero({ id, vehicle, packet, live, onBack, show3D 
       {show3D && (
         <div className="hero-3d">
           <Suspense fallback={<div className="center"><div className="spinner" /></div>}>
-            <Vehicle3D soc={soc} speed={live ? speed : 0} motorTemp={packet?.motor?.motor_temp} hasFault={faults.length > 0} />
+            <Vehicle3D soc={soc} speed={live ? speed : 0} motorTemp={packet?.motor?.motor_temp}
+              hasFault={faults.length > 0} faults={faults} charging={live && isCharging(packet?.battery?.current)}
+              onOpenTab={onOpenTab} tabs={tabIds} />
           </Suspense>
         </div>
       )}
@@ -46,7 +50,7 @@ export default function VehicleHero({ id, vehicle, packet, live, onBack, show3D 
           <div className="mini-stat">
             <span>Active faults</span>
             <b style={{ color: faults.length ? COLORS.bad : COLORS.ok }}>{faults.length}</b>
-            {faults.length > 0 && <div className="sub" style={{ marginTop: 4 }}>{faults.join(', ')}</div>}
+            {faults.length > 0 && <div className="sub" style={{ marginTop: 4 }}>{faults.map(prettyCode).join(', ')}</div>}
           </div>
           <div className="legend">
             <div><i style={{ background: COLORS.ok }} />Healthy</div>
