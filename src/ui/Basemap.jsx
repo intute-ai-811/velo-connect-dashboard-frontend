@@ -23,6 +23,9 @@ export default function Basemap() {
     // attribution control (it ignores the plain `attribution` option).
     const layer = maplibreGL({ style: STYLE_URL, attribution: ATTRIBUTION, attributionControl: { customAttribution: ATTRIBUTION } });
     layer.addTo(map);
+    // Drop the "Leaflet" prefix; the data credit itself stays (OpenStreetMap's
+    // licence requires it) but collapses to a small © badge, see ui.css.
+    map.attributionControl?.setPrefix(false);
     return () => { layer.remove(); };
   }, [map]);
   return null;

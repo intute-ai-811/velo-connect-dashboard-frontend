@@ -188,8 +188,6 @@ export default function MapView({ vehicleId }) {
         .leaflet-popup-content { color:rgba(238,244,255,0.85)!important;font-size:13px!important; }
         .leaflet-control-zoom a { background:rgba(255,255,255,0.045)!important;border-color:rgba(34,211,238,0.28)!important;color:rgba(141,155,189,0.8)!important; }
         .leaflet-control-zoom a:hover { background:rgba(34,211,238,0.18)!important; }
-        .leaflet-control-attribution { background:rgba(1,4,8,0.7)!important;color:rgba(34,211,238,0.25)!important;font-size:10px!important; }
-        .leaflet-control-attribution a { color:rgba(34,211,238,0.45)!important; }
       `}</style>
 
       {/* ── TOP CONTROLS ── */}

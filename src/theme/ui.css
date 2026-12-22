@@ -175,3 +175,10 @@
    .leaflet-container prefix wins regardless of stylesheet order) */
 .leaflet-container .leaflet-popup-content-wrapper,.leaflet-container .leaflet-popup-tip{background:#0d1528;color:var(--text);box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .leaflet-container .leaflet-popup-content-wrapper{border:1px solid var(--line);border-radius:12px}
+
+/* map credit: a small © badge that expands on hover/focus */
+.leaflet-container .leaflet-control-attribution{font-size:0;line-height:20px;height:20px;padding:0 7px;margin:0 6px 6px 0;border-radius:10px;background:rgba(7,11,24,.7);color:var(--muted);cursor:default}
+.leaflet-container .leaflet-control-attribution::before{content:'©';font-size:11px}
+.leaflet-container .leaflet-control-attribution:hover,.leaflet-container .leaflet-control-attribution:focus-within{font-size:10px}
+.leaflet-container .leaflet-control-attribution:hover::before,.leaflet-container .leaflet-control-attribution:focus-within::before{content:''}
+.leaflet-container .leaflet-control-attribution a{color:var(--accent)}
