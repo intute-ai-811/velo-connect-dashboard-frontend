@@ -1,0 +1,54 @@
+.fh{display:flex;flex-direction:column;gap:14px;min-width:0}
+.fh-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 18px}
+.fh-seg{display:flex;gap:6px;flex-wrap:wrap}
+.fh .chip{padding:8px 14px;font-size:13px}
+.fh-custom,.fh-code{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.fh-custom label,.fh-code{font-size:12px;color:var(--muted);font-weight:600}
+.fh-custom label{display:flex;flex-direction:column;gap:4px}
+.fh-code{flex-direction:column;align-items:stretch;gap:4px;margin-left:auto}
+.fh input[type=date],.fh select{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 10px;font:500 13px var(--font);color-scheme:dark}
+.fh input[type=date]:focus,.fh select:focus{outline:none;border-color:var(--accent)}
+.fh-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.fh-tile{padding:16px 18px;min-width:0}
+.fh-tile-label{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--muted)}
+.fh-tile-value{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:8px 0 4px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fh-tile-sub{font-size:12px;color:var(--muted)}
+.fh-skel{border-radius:var(--radius-sm);background:linear-gradient(90deg,var(--surface-2),var(--surface-hover),var(--surface-2));background-size:200% 100%;animation:fh-shimmer 1.4s linear infinite}
+.fh-tile.fh-skel{min-height:96px;border-radius:var(--radius)}
+@keyframes fh-shimmer{to{background-position:-200% 0}}
+.fh-chart{height:240px;width:100%}
+.fh-chart.fh-skel{height:240px}
+.fh-tip{padding:10px 12px;min-width:150px}
+.fh-tip-row{display:flex;align-items:center;gap:8px;margin-top:4px;color:var(--text)}
+.fh-tip-row i{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.fh-tip-row b{margin-left:auto;padding-left:12px}
+.fh-tip-hint{margin:8px 0 0!important;font-size:11px}
+.fh-body{padding:0}
+.fh-clear{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);font:600 12px var(--font);cursor:pointer}
+.fh-table th{font-size:12px;text-transform:none;letter-spacing:0;color:var(--muted)}
+.fh-table td{font-size:14px;vertical-align:top}
+.fh-fault b{display:block;font-weight:600}
+.fh-fault code{display:block;font:500 12px var(--font);color:var(--muted);margin-top:2px}
+.fh-time{color:var(--muted);margin-left:4px}
+.fh-ongoing{color:var(--bad,#fb7185);font-weight:600}
+.fh-pill{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.fh-pill i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.fh-pill.live i{animation:fh-pulse 1.6s ease-out infinite}
+@keyframes fh-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 60%,transparent)}100%{box-shadow:0 0 0 7px transparent}}
+.fh-more{display:inline-flex;align-items:center;gap:3px;margin-left:10px;padding:2px 4px;background:none;border:0;color:var(--accent);font:600 12px var(--font);cursor:pointer}
+.fh-end{display:block;margin-top:4px;font-size:13px;color:var(--muted)}
+.fh-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line)}
+.fh-skel-rows{display:flex;flex-direction:column;gap:10px;padding:16px 18px}
+.fh-skel-rows .fh-skel{height:44px}
+@media (prefers-reduced-motion:reduce){.fh-skel,.fh-pill.live i{animation:none}}
+@media (max-width:900px){.fh-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.fh-code{margin-left:0}}
+@media (max-width:640px){
+  .fh-tiles{gap:10px}
+  .fh-table thead{display:none}
+  .fh-table,.fh-table tbody{display:block}
+  .fh-table tr{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .fh-table td{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:0;border:0;text-align:right}
+  .fh-table td::before{content:attr(data-label);font-size:12px;color:var(--muted);font-weight:600;text-align:left;flex-shrink:0}
+  .fh-table td.fh-fault{text-align:right}
+  .fh-table td:first-child{justify-content:space-between}
+}

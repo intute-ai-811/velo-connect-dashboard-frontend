@@ -9,13 +9,15 @@ import Basemap from '../../ui/Basemap';
 
 /* ── THEME ── */
 const G = {
-  card:   'rgba(255,255,255,0.045)',
-  border: 'rgba(34,211,238,0.18)',
-  blur:   'blur(20px)',
-  text:   'rgba(238,244,255,0.88)',
-  sub:    'rgba(141,155,189,0.45)',
-  dim:    'rgba(34,211,238,0.25)',
-  btnGrad:'linear-gradient(135deg,#0891b2,#22d3ee)',
+  card:   'var(--surface)',
+  border: 'var(--line)',
+  blur:   'var(--blur)',
+  text:   'var(--text)',
+  sub:    'var(--muted)',
+  dim:    'var(--muted)',
+  btnGrad:'var(--accent)',
+  radius: 'var(--radius)',
+  glass:  { background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', backdropFilter: 'var(--blur)', WebkitBackdropFilter: 'var(--blur)', boxShadow: 'var(--shadow-inset)' },
 };
 
 /* ── Stable Leaflet pathOptions (defined once, never recreated) ── */
@@ -81,7 +83,7 @@ const LegendRow = memo(function LegendRow({ color, type, label }) {
       {type === 'dot'
         ? <span style={{ width: 9, height: 9, borderRadius: '50%', background: color, display: 'inline-block', flexShrink: 0 }} />
         : <span style={{ width: 20, height: 3, background: color, display: 'inline-block', borderRadius: 2, flexShrink: 0 }} />}
-      <span style={{ fontSize: 11, color: 'rgba(141,155,189,0.45)' }}>{label}</span>
+      <span style={{ fontSize: 12, color: 'var(--muted)' }}>{label}</span>
     </div>
   );
 });
@@ -183,10 +185,10 @@ export default function MapView({ vehicleId }) {
         @keyframes liveRingB { 0%{transform:scale(1);opacity:0.5} 100%{transform:scale(2.2);opacity:0} }
         @keyframes spin       { to{transform:rotate(360deg)} }
         .leaflet-container { background:#0a101e !important; }
-        .leaflet-popup-content-wrapper { background:#0d1528!important;border:1px solid rgba(34,211,238,0.3)!important;border-radius:10px!important;color:rgba(238,244,255,0.9)!important;box-shadow:0 8px 32px rgba(0,0,0,0.7)!important; }
+        .leaflet-popup-content-wrapper { background:#0d1528!important;border:1px solid var(--line-strong)!important;border-radius:var(--radius-sm)!important;color:var(--text)!important;box-shadow:0 8px 32px rgba(0,0,0,0.7)!important; }
         .leaflet-popup-tip { background:#0d1528!important; }
         .leaflet-popup-content { color:rgba(238,244,255,0.85)!important;font-size:13px!important; }
-        .leaflet-control-zoom a { background:rgba(255,255,255,0.045)!important;border-color:rgba(34,211,238,0.28)!important;color:rgba(141,155,189,0.8)!important; }
+        .leaflet-control-zoom a { background:rgba(255,255,255,0.045)!important;border-color:rgba(34,211,238,0.28)!important;color:var(--muted)!important; }
         .leaflet-control-zoom a:hover { background:rgba(34,211,238,0.18)!important; }
       `}</style>
 
@@ -194,36 +196,36 @@ export default function MapView({ vehicleId }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
 
         {/* Mode toggle */}
-        <div style={{ display: 'flex', gap: 0, background: 'rgba(10,16,30,0.85)', border: `1px solid ${G.border}`, borderRadius: 14, padding: 4 }}>
+        <div style={{ display: 'flex', gap: 0, ...G.glass, padding: 4 }}>
           {[
             { id: 'live',    label: 'Live Tracking', icon: Radio   },
             { id: 'history', label: 'Route History',  icon: History },
           ].map(({ id, label, icon: Icon }) => (
-            <button key={id} onClick={() => switchMode(id)} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '8px 18px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: 700, background: mode === id ? G.btnGrad : 'transparent', color: mode === id ? 'white' : G.sub, boxShadow: mode === id ? '0 4px 16px rgba(34,211,238,0.4)' : 'none', transition: 'all 0.2s', letterSpacing: '0.02em' }}>
-              <Icon style={{ width: 13, height: 13 }} />{label}
+            <button key={id} onClick={() => switchMode(id)} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '8px 16px', borderRadius: 'var(--radius-sm)', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 700, background: mode === id ? 'color-mix(in srgb, var(--accent) 16%, transparent)' : 'transparent', color: mode === id ? 'var(--accent)' : 'var(--muted)', boxShadow: mode === id ? 'inset 0 0 0 1px var(--accent)' : 'none', transition: 'all 0.2s' }}>
+              <Icon style={{ width: 15, height: 15 }} />{label}
             </button>
           ))}
         </div>
 
         {/* Live status pill */}
         {mode === 'live' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', background: live ? 'rgba(74,222,128,0.06)' : 'rgba(255,255,255,0.03)', border: `1px solid ${live ? 'rgba(74,222,128,0.2)' : G.border}`, borderRadius: 12, flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, ...G.glass, padding: '9px 16px', borderColor: live ? 'color-mix(in srgb, var(--ok) 35%, transparent)' : 'var(--line)', flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
               {live
-                ? <Wifi    style={{ width: 13, height: 13, color: '#4ade80', flexShrink: 0 }} />
-                : <WifiOff style={{ width: 13, height: 13, color: '#6b7280', flexShrink: 0 }} />}
-              <span style={{ fontSize: 12, fontWeight: 600, color: live ? '#4ade80' : G.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                ? <Wifi    style={{ width: 15, height: 15, color: 'var(--ok)', flexShrink: 0 }} />
+                : <WifiOff style={{ width: 15, height: 15, color: 'var(--muted)', flexShrink: 0 }} />}
+              <span style={{ fontSize: 13, fontWeight: 600, color: live ? 'var(--ok)' : G.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {live ? 'Streaming live location' : liveTs ? 'Offline — last known position shown' : connected ? 'Waiting for location data…' : 'Connecting to live feed…'}
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
               {liveSpeed != null && (
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
-                  <span style={{ fontSize: 14, fontWeight: 800, color: '#22d3ee' }}>{parseFloat(liveSpeed).toFixed(1)}</span>
-                  <span style={{ fontSize: 10, color: G.sub }}>km/h</span>
+                  <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--accent)' }}>{parseFloat(liveSpeed).toFixed(1)}</span>
+                  <span style={{ fontSize: 12, color: G.sub }}>km/h</span>
                 </div>
               )}
-              {liveTsStr && <span style={{ fontSize: 10, color: 'rgba(141,155,189,0.3)' }}>{liveTsStr}</span>}
+              {liveTsStr && <span style={{ fontSize: 12, color: 'var(--muted)' }}>{liveTsStr}</span>}
             </div>
           </div>
         )}
@@ -231,26 +233,26 @@ export default function MapView({ vehicleId }) {
 
       {/* History controls */}
       {mode === 'history' && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 14, background: G.card, border: `1px solid ${G.border}`, borderRadius: 16, padding: '14px 18px', backdropFilter: G.blur, WebkitBackdropFilter: G.blur }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 14, ...G.glass, padding: '14px 18px' }}>
           {[['From', from, setFrom], ['To', to, setTo]].map(([lbl, val, set]) => (
             <div key={lbl} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span style={{ fontSize: 9, fontWeight: 700, color: 'rgba(141,155,189,0.3)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>{lbl}</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>{lbl}</span>
               <input type="datetime-local" value={val} onChange={e => set(e.target.value)}
-                style={{ padding: '9px 13px', borderRadius: 10, border: `1px solid ${G.border}`, background: 'rgba(34,211,238,0.06)', color: G.text, fontSize: 13, outline: 'none', fontFamily: 'inherit', colorScheme: 'dark', minWidth: 210 }}
-                onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.4)')}
+                style={{ padding: '9px 13px', borderRadius: 'var(--radius-sm)', border: `1px solid ${G.border}`, background: 'var(--surface-2)', color: G.text, fontSize: 13, outline: 'none', fontFamily: 'inherit', colorScheme: 'dark', minWidth: 210 }}
+                onFocus={e => (e.target.style.borderColor = 'var(--accent)')}
                 onBlur={e  => (e.target.style.borderColor = G.border)}
               />
             </div>
           ))}
           <button onClick={loadHistory} disabled={histLoading}
-            style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 20px', borderRadius: 10, border: 'none', background: G.btnGrad, color: 'white', fontSize: 12, fontWeight: 700, cursor: 'pointer', opacity: histLoading ? 0.6 : 1, fontFamily: 'inherit', boxShadow: '0 4px 14px rgba(34,211,238,0.35)', letterSpacing: '0.04em' }}>
-            <RefreshCw style={{ width: 13, height: 13, animation: histLoading ? 'spin 0.6s linear infinite' : 'none' }} />
+            style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 18px', borderRadius: 'var(--radius-sm)', border: 'none', background: G.btnGrad, color: 'var(--accent-ink)', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: histLoading ? 0.6 : 1, fontFamily: 'inherit' }}>
+            <RefreshCw style={{ width: 15, height: 15, animation: histLoading ? 'spin 0.6s linear infinite' : 'none' }} />
             Apply
           </button>
           {points.length > 0 && (
-            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, padding: '6px 13px', background: 'rgba(34,211,238,0.08)', border: `1px solid ${G.border}`, borderRadius: 20 }}>
-              <Navigation style={{ width: 10, height: 10, color: G.sub }} />
-              <span style={{ fontSize: 11, fontWeight: 700, color: points.length >= HISTORY_LIMIT ? '#fbbf24' : G.sub }}>
+            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, padding: '6px 13px', background: 'var(--surface-2)', border: `1px solid ${G.border}`, borderRadius: 999 }}>
+              <Navigation style={{ width: 13, height: 13, color: G.sub }} />
+              <span style={{ fontSize: 12, fontWeight: 700, color: points.length >= HISTORY_LIMIT ? 'var(--warn)' : G.sub }}>
                 {points.length >= HISTORY_LIMIT
                   ? `First ${HISTORY_LIMIT} points only — narrow the date range to see the rest`
                   : `${points.length} points`}
@@ -261,22 +263,22 @@ export default function MapView({ vehicleId }) {
       )}
 
       {/* ── MAP ── */}
-      <div style={{ borderRadius: 18, overflow: 'hidden', border: `1px solid ${G.border}`, height: sm ? 420 : 560, position: 'relative', isolation: 'isolate', boxShadow: '0 8px 40px rgba(0,0,0,0.5)' }}>
+      <div style={{ borderRadius: G.radius, overflow: 'hidden', border: `1px solid ${G.border}`, height: sm ? 420 : 560, position: 'relative', isolation: 'isolate' }}>
 
         {mode === 'live' && !livePos && !liveTrail.length ? (
-          <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(10,16,30,0.95)', gap: 14 }}>
+          <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', gap: 14 }}>
             <div style={{ width: 34, height: 34, borderRadius: '50%', border: '2px solid rgba(34,211,238,0.2)', borderTopColor: '#0891b2', animation: 'spin 0.7s linear infinite' }} />
-            <p style={{ color: G.sub, fontSize: 13, margin: 0 }}>Waiting for live location data…</p>
+            <p style={{ color: G.sub, fontSize: 14, margin: 0 }}>Waiting for live location data…</p>
           </div>
         ) : mode === 'history' && histLoading ? (
-          <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(10,16,30,0.95)', flexDirection: 'column', gap: 14 }}>
+          <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', flexDirection: 'column', gap: 14 }}>
             <div style={{ width: 30, height: 30, borderRadius: '50%', border: '2px solid rgba(34,211,238,0.2)', borderTopColor: '#0891b2', animation: 'spin 0.7s linear infinite' }} />
-            <p style={{ color: G.sub, fontSize: 13, margin: 0 }}>Loading route…</p>
+            <p style={{ color: G.sub, fontSize: 14, margin: 0 }}>Loading route…</p>
           </div>
         ) : mode === 'history' && points.length === 0 ? (
-          <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(10,16,30,0.95)', flexDirection: 'column', gap: 12 }}>
-            <MapPin style={{ width: 32, height: 32, color: 'rgba(34,211,238,0.2)' }} />
-            <p style={{ color: G.sub, fontSize: 13, margin: 0 }}>No location data for this period.</p>
+          <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', flexDirection: 'column', gap: 12 }}>
+            <MapPin style={{ width: 32, height: 32, color: 'var(--muted)' }} />
+            <p style={{ color: G.sub, fontSize: 14, margin: 0 }}>No location data for this period.</p>
           </div>
         ) : (
           <MapContainer attributionControl={false} key={mapKey} center={center} zoom={14} style={{ height: '100%', width: '100%' }}>
@@ -313,7 +315,7 @@ export default function MapView({ vehicleId }) {
         )}
 
         {/* Legend overlay (bottom-left) */}
-        <div style={{ position: 'absolute', bottom: 16, left: 16, zIndex: 999, background: 'rgba(255,255,255,0.045)', border: `1px solid ${G.border}`, borderRadius: 12, padding: '10px 14px', backdropFilter: G.blur, WebkitBackdropFilter: G.blur, display: 'flex', flexDirection: 'column', gap: 7, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', bottom: 16, left: 16, zIndex: 999, ...G.glass, background: 'color-mix(in srgb, var(--bg) 78%, transparent)', borderRadius: 'var(--radius-sm)', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 7, pointerEvents: 'none' }}>
           {mode === 'live' ? (
             <>
               <LegendRow color="#0891b2" type="dot"  label="Live position" />
@@ -330,12 +332,12 @@ export default function MapView({ vehicleId }) {
 
         {/* Coordinate overlay (bottom-right) */}
         {mode === 'live' && coordStr && (
-          <div style={{ position: 'absolute', bottom: 16, right: 16, zIndex: 999, background: 'rgba(255,255,255,0.045)', border: `1px solid ${G.border}`, borderRadius: 12, padding: '10px 14px', backdropFilter: G.blur, WebkitBackdropFilter: G.blur, display: 'flex', flexDirection: 'column', gap: 5, pointerEvents: 'none' }}>
+          <div style={{ position: 'absolute', bottom: 16, right: 16, zIndex: 999, ...G.glass, background: 'color-mix(in srgb, var(--bg) 78%, transparent)', borderRadius: 'var(--radius-sm)', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 5, pointerEvents: 'none' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <MapPin style={{ width: 9, height: 9, color: '#22d3ee' }} />
-              <span style={{ fontSize: 9, fontWeight: 700, color: 'rgba(141,155,189,0.4)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Position</span>
+              <MapPin style={{ width: 13, height: 13, color: 'var(--accent)' }} />
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>Position</span>
             </div>
-            <span style={{ fontSize: 11, fontWeight: 600, color: 'rgba(141,155,189,0.7)', fontVariantNumeric: 'tabular-nums' }}>{coordStr}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{coordStr}</span>
           </div>
         )}
       </div>

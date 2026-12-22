@@ -11,7 +11,7 @@ import VehicleHero from './vehicle/VehicleHero';
 import Overview from './vehicle/Overview';
 import { pushSample, sampleFrom } from './vehicle/buffer';
 import LiveView from './tabs/LiveView';
-import LiveCharts from './tabs/LiveCharts';
+import Trends from './trends/Trends';
 import FaultHistory from './tabs/FaultHistory';
 import MapView from './tabs/MapView';
 
@@ -94,7 +94,7 @@ function VehiclePage({ user, onLogout }) {
           <div style={{ marginTop: 16 }}>
             {tab === 'overview' && <Overview vehicleId={id} packet={packet} samples={samples} />}
             {tab === 'battery' && <LiveView vehicleId={id} />}
-            {tab === 'charts' && <LiveCharts vehicleId={id} />}
+            {tab === 'charts' && <Trends vehicleId={id} />}
             {tab === 'map' && <MapView vehicleId={id} />}
             {tab === 'faults' && <FaultHistory vehicleId={id} />}
           </div>
