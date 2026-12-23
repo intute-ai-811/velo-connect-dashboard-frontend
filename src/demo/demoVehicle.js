@@ -52,10 +52,25 @@ const CYCLE = 150, DRIVE = 110, KMH_AVG = 15;
 const SOC_FULL = 95, SOC_EMPTY = 18, CHARGE_START = 20 * 3600, CHARGE_S = 3 * 3600;
 const FAULT_HOURS = [10, 15, 18];
 const EPOCH_DAY = new Date(2026, 0, 1).getTime();
-function secOfDay(t) {
+function realSecOfDay(t) {
   const d = new Date(t);
   return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000;
 }
+
+/* Showcase clock: the demo runs on its own clock, shifted once per page load so
+   "now" always lands inside a shift with a few hours of driving left, whatever
+   the real time. History stays consistent (same shift), and Today stays realistic. */
+export function showcaseOffset(now = Date.now()) {
+  const sd = realSecOfDay(now);
+  const target = sd < 8.5 * 3600 ? 10 * 3600 : sd >= 13 * 3600 && sd < 14 * 3600 ? 14 * 3600 + 300 : sd > 16 * 3600 ? 16 * 3600 : sd;   // ≥ 4 h of driving left
+  return Math.round((sd - target) / 60) * 60_000;
+}
+let CLOCK_OFFSET = typeof window === 'undefined' ? 0 : showcaseOffset();
+export const setDemoClockOffset = ms => { CLOCK_OFFSET = ms; };
+const vclock = t => t - CLOCK_OFFSET;
+const secOfDay = t => realSecOfDay(vclock(t));
+/* Small deterministic wobble so live numbers never sit perfectly still. */
+const wob = (t, periodS) => Math.sin((2 * Math.PI * t) / (periodS * 1000));
 const onDuty = sd => SHIFTS.some(([a, b]) => sd >= a && sd < b);
 const driving = sd => onDuty(sd) && sd % CYCLE < DRIVE;
 /* Seconds spent driving since midnight. */
@@ -78,7 +93,7 @@ function socAt(sd) {
   return c < CHARGE_S ? { soc: SOC_EMPTY + ((SOC_FULL - SOC_EMPTY) * c) / CHARGE_S, charging: true } : { soc: SOC_FULL, charging: false };
 }
 function odoAt(t, sd) {
-  const d = new Date(t); d.setHours(0, 0, 0, 0);
+  const d = new Date(vclock(t)); d.setHours(0, 0, 0, 0);
   const days = Math.max(0, Math.round((d.getTime() - EPOCH_DAY) / 86_400_000));
   return 12480 + days * DAY_KM + (drivenSeconds(sd) * KMH_AVG) / 3600;
 }
@@ -90,17 +105,17 @@ export function demoPacket(t = Date.now()) {
   const fault = faultAt(sd);
   const ang = (2 * Math.PI * (drivenSeconds(sd) % 1600)) / 1600;   // ~8 km loop, only moves while driving
   // Warms up through a shift, cools to ambient when parked.
-  const motorTemp = fault ? 92 : onDuty(sd) ? r1(48 + 0.6 * speed + 6 * Math.sin((2 * Math.PI * sd) / 5400)) : 32;
-  const cell = 3.2 + 0.0045 * soc;
+  const motorTemp = fault ? 92 : onDuty(sd) ? r1(48 + 0.6 * speed + 6 * Math.sin((2 * Math.PI * sd) / 5400) + 0.4 * wob(t, 17)) : 32;
+  const cell = 3.2 + 0.0045 * soc + 0.0015 * wob(t, 23);
   return {
     recorded_at: new Date(t).toISOString(), is_live: true, status: 'live', age_seconds: 0,
     battery: {
-      soc: r1(soc), current: charging ? 15 : speed ? r1(-(8 + speed * 0.6)) : -0.5,
-      max_cell_voltage: r3(cell + 0.009), min_cell_voltage: r3(cell - 0.009),
-      max_cell_temp: r1(31 + speed / 12), min_cell_temp: r1(29 + speed / 14),
+      soc: r1(soc), current: charging ? r1(15 + 0.3 * wob(t, 11)) : speed ? r1(-(8 + speed * 0.6) + 0.5 * wob(t, 7)) : -0.5,
+      max_cell_voltage: r3(cell + 0.009 + 0.001 * wob(t, 13)), min_cell_voltage: r3(cell - 0.009),
+      max_cell_temp: r1(31 + speed / 12 + 0.2 * wob(t, 29)), min_cell_temp: r1(29 + speed / 14 + 0.2 * wob(t, 31)),
       available_energy: Math.round(soc * 72), drive_current_limit: 120, regen_current_limit: 40,
     },
-    motor: { controller_temp: r1(motorTemp - 8), motor_temp: motorTemp, rpm: Math.round(speed * 82), rms_current: r1(speed * 1.4), capacitor_voltage: r1(48 + soc * 0.06) },
+    motor: { controller_temp: r1(motorTemp - 8), motor_temp: motorTemp, rpm: Math.round(speed * 82), rms_current: r1(speed * 1.4), capacitor_voltage: r1(48 + soc * 0.06 + 0.1 * wob(t, 19)) },
     general: { faults: fault ? ['MOTOR_OVER_TEMP'] : null, throttle: speed ? Math.round(30 + speed) : 0, brake: speed ? 0 : 100, speed, odometer: r1(odoAt(t, sd)) },
     location: { latitude: r6(CENTER[0] + 0.012 * Math.sin(ang)), longitude: r6(CENTER[1] + 0.016 * Math.cos(ang)) },
   };
@@ -151,8 +166,9 @@ function location(from, to, limit) {
 
 function faultEvents(from, to, limit, offset) {
   const events = [];
-  const top = new Date(to); top.setMinutes(0, 0, 0);
-  for (let h = top.getTime(); h + 1_800_000 >= from; h -= 3_600_000) {
+  // Faults happen at hh:30 on the demo clock; walk its hours, report real times.
+  const top = new Date(vclock(to)); top.setMinutes(0, 0, 0);
+  for (let h = top.getTime() + CLOCK_OFFSET; h + 1_800_000 >= from; h -= 3_600_000) {
     const a = h + 1_800_000, d = a + 60_000;
     if (a > to || a < from || !faultAt(secOfDay(a))) continue;
     const pa = demoPacket(a), active = d > to;

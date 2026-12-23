@@ -8,6 +8,7 @@ import { fmt } from '../../ui/format';
 import { COLORS } from '../../ui/status';
 import { SERIES, SURFACE, AXIS, GRID, LIMIT, LIMITS, TOOLTIP, fmtClock, fmtDay } from '../../ui/chartTheme';
 import { useVehicleStream } from '../../hooks';
+import { isDemo } from '../../demo/demoVehicle';
 import {
   RANGES, rangeFrom, rowsToPoints, packetToPoint, mergePoints, insertGaps, hasData, niceDomain, timeTicks,
   faultMarkers, faultsAt, tableRows, speedSummary, socSummary, currentSummary, tempSummary, spreadSummary, MIN,
@@ -140,8 +141,8 @@ function RangeView({ vehicleId, range, onRange }) {
   const from = useMemo(() => rangeFrom(range, anchor), [range, anchor]);
   const fromIso = useMemo(() => new Date(from).toISOString(), [from]);
   const base = `/api/vehicles/${encodeURIComponent(vehicleId)}`;
-  const series = useFetch(`${base}/analytics`, { from: fromIso, interval: cfg.interval }, { refreshMs: live ? 0 : 60_000 });
-  const faults = useFetch(`${base}/fault-events`, { from: fromIso, limit: 200 }, { refreshMs: 60_000 });
+  const series = useFetch(`${base}/analytics`, { from: fromIso, interval: cfg.interval }, { refreshMs: live ? 0 : isDemo(vehicleId) ? 5_000 : 60_000 });
+  const faults = useFetch(`${base}/fault-events`, { from: fromIso, limit: 200 }, { refreshMs: isDemo(vehicleId) ? 15_000 : 60_000 });
 
   const [buffer, setBuffer] = useState([]);
   const onData = useCallback(p => {

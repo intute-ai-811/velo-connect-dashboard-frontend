@@ -5,12 +5,13 @@ import ErrorBanner from '../../ui/ErrorBanner';
 import useFetch from '../../ui/useFetch';
 import { fmt, fmtMinutes, startOfTodayIso } from '../../ui/format';
 import { todaySummary } from './todaySummary';
+import { isDemo } from '../../demo/demoVehicle';
 
 export default function TodayCard({ vehicleId }) {
   const [from] = useState(startOfTodayIso);
   const base = `/api/vehicles/${encodeURIComponent(vehicleId)}`;
-  const a = useFetch(`${base}/analytics`, { from, interval: '5 minutes' }, { refreshMs: 300_000 });
-  const f = useFetch(`${base}/fault-events`, { from, limit: 1 }, { refreshMs: 300_000 });
+  const a = useFetch(`${base}/analytics`, { from, interval: '5 minutes' }, { refreshMs: isDemo(vehicleId) ? 10_000 : 300_000 });
+  const f = useFetch(`${base}/fault-events`, { from, limit: 1 }, { refreshMs: isDemo(vehicleId) ? 30_000 : 300_000 });
   const s = useMemo(() => todaySummary(a.data ?? []), [a.data]);
   return (
     <GlassCard title="Today">
